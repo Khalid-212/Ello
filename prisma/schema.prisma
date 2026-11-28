@@ -1,0 +1,208 @@
+// Ello dealership receptionist data model.
+// Learn more: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+  NO_SHOW
+}
+
+enum CallOutcome {
+  IN_PROGRESS
+  INFO
+  BOOKED
+  TRANSFERRED
+  ABANDONED
+  FAILED
+}
+
+enum CallSource {
+  WEB
+  PHONE
+  STAFF
+}
+
+model Dealership {
+  id           String   @id @default(cuid())
+  slug         String   @unique
+  name         String
+  tradingName  String?
+  phone        String
+  email        String?
+  addressLine1 String
+  addressLine2 String?
+  city         String
+  postcode     String
+  timezone     String   @default("Europe/London")
+  timezoneNote String?
+  about        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  openingHours   OpeningHour[]
+  serviceTypes   ServiceType[]
+  customers      Customer[]
+  vehicles       Vehicle[]
+  appointments   Appointment[]
+  transferTargets TransferTarget[]
+  calls          Call[]
+}
+
+/// dayOfWeek: 0 = Sunday … 6 = Saturday (JS Date.getDay())
+model OpeningHour {
+  id           String  @id @default(cuid())
+  dealershipId String
+  dayOfWeek    Int
+  openTime     String?
+  closeTime    String?
+  closed       Boolean @default(false)
+
+  dealership Dealership @relation(fields: [dealershipId], references: [id], onDelete: Cascade)
+
+  @@unique([dealershipId, dayOfWeek])
+  @@index([dealershipId])
+}
+
+model ServiceType {
+  id              String   @id @default(cuid())
+  dealershipId    String
+  slug            String
+  name            String
+  description     String
+  durationMinutes Int
+  priceFromPence  Int?
+  active          Boolean  @default(true)
+  sortOrder       Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  dealership   Dealership    @relation(fields: [dealershipId], references: [id], onDelete: Cascade)
+  appointments Appointment[]
+
+  @@unique([dealershipId, slug])
+  @@index([dealershipId, active])
+}
+
+model Customer {
+  id           String   @id @default(cuid())
+  dealershipId String
+  fullName     String
+  phone        String?
+  email        String?
+  notes        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  dealership   Dealership    @relation(fields: [dealershipId], references: [id], onDelete: Cascade)
+  vehicles     Vehicle[]
+  appointments Appointment[]
+  calls        Call[]
+
+  @@index([dealershipId, phone])
+  @@index([dealershipId, fullName])
+}
+
+model Vehicle {
+  id           String   @id @default(cuid())
+  dealershipId String
+  customerId   String?
+  registration String
+  make         String?
+  model        String?
+  year         Int?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  dealership   Dealership    @relation(fields: [dealershipId], references: [id], onDelete: Cascade)
+  customer     Customer?     @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  appointments Appointment[]
+
+  @@unique([dealershipId, registration])
+  @@index([customerId])
+}
+
+model Appointment {
+  id               String            @id @default(cuid())
+  dealershipId     String
+  customerId       String
+  vehicleId        String
+  serviceTypeId    String
+  callId           String?
+  startsAt         DateTime
+  endsAt           DateTime
+  status           AppointmentStatus @default(CONFIRMED)
+  confirmationCode String            @unique
+  notes            String?
+  source           CallSource        @default(WEB)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  dealership  Dealership  @relation(fields: [dealershipId], references: [id], onDelete: Cascade)
+  customer    Customer    @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  vehicle     Vehicle     @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  serviceType ServiceType @relation(fields: [serviceTypeId], references: [id], onDelete: Restrict)
+  call        Call?       @relation(fields: [callId], references: [id], onDelete: SetNull)
+
+  @@index([dealershipId, startsAt])
+  @@index([customerId])
+  @@index([serviceTypeId])
+  @@index([status])
+}
+
+model TransferTarget {
+  id           String  @id @default(cuid())
+  dealershipId String
+  name         String
+  role         String
+  extension    String?
+  phone        String?
+  active       Boolean @default(true)
+
+  dealership Dealership @relation(fields: [dealershipId], references: [id], onDelete: Cascade)
+
+  @@index([dealershipId, active])
+}
+
+model Call {
+  id             String      @id @default(cuid())
+  dealershipId   String
+  customerId     String?
+  source         CallSource  @default(WEB)
+  outcome        CallOutcome @default(IN_PROGRESS)
+  startedAt      DateTime    @default(now())
+  endedAt        DateTime?
+  summary        String?
+  callerPhone    String?
+  transferTo     String?
+
+  dealership   Dealership    @relation(fields: [dealershipId], references: [id], onDelete: Cascade)
+  customer     Customer?     @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  turns        CallTurn[]
+  appointments Appointment[]
+
+  @@index([dealershipId, startedAt])
+  @@index([outcome])
+}
+
+model CallTurn {
+  id        String   @id @default(cuid())
+  callId    String
+  role      String
+  text      String
+  createdAt DateTime @default(now())
+
+  call Call @relation(fields: [callId], references: [id], onDelete: Cascade)
+
+  @@index([callId, createdAt])
+}
