@@ -1,8 +1,10 @@
 import { prisma } from "@/lib/prisma";
+import { seedIfEmpty } from "@/lib/seed-dealership";
 
 export const DEFAULT_DEALERSHIP_SLUG = "autocare-motors";
 
 export async function getDealershipBySlug(slug = DEFAULT_DEALERSHIP_SLUG) {
+  await seedIfEmpty();
   return prisma.dealership.findUnique({
     where: { slug },
     include: {

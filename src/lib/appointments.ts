@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { DEFAULT_DEALERSHIP_SLUG } from "@/lib/dealership";
+import { seedIfEmpty } from "@/lib/seed-dealership";
 
 const SLOT_INTERVAL_MINUTES = 30;
 const DAY_START = "08:00";
@@ -35,6 +36,7 @@ function makeConfirmationCode() {
 }
 
 export async function listActiveServices(dealershipSlug = DEFAULT_DEALERSHIP_SLUG) {
+  await seedIfEmpty();
   const dealership = await prisma.dealership.findUnique({
     where: { slug: dealershipSlug },
     select: { id: true },
@@ -51,6 +53,7 @@ export async function getServiceBySlug(
   serviceSlug: string,
   dealershipSlug = DEFAULT_DEALERSHIP_SLUG,
 ) {
+  await seedIfEmpty();
   return prisma.serviceType.findFirst({
     where: {
       slug: serviceSlug,
