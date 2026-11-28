@@ -10,6 +10,7 @@ export default defineConfig({
     path: "prisma/migrations",
   },
   datasource: {
-    url: env("DATABASE_URL"),
+    // Migrate needs a direct connection. Runtime uses the pooled DATABASE_URL.
+    url: env("DIRECT_URL"),
   },
 });
