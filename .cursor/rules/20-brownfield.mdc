@@ -1,0 +1,16 @@
+---
+description: Brownfield workflow for changing an existing or legacy codebase. Apply when modifying, extending, or fixing an existing project.
+alwaysApply: false
+---
+
+# Brownfield Development
+
+Apply when changing existing code.
+
+- Investigate the repository before making modifications.
+- Understand the architecture and dependencies relevant to the change.
+- Respect existing conventions and patterns.
+- Analyze change impact before substantial modifications.
+- Make minimal, scoped changes that address the task.
+- Run regression tests to confirm existing behavior still works.
+- Do not perform unnecessary rewrites or broad refactors.

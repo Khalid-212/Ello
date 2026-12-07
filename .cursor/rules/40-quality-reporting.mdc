@@ -1,0 +1,19 @@
+---
+description: Completion reporting standard for finished work. Always active.
+alwaysApply: true
+---
+
+# Quality Reporting
+
+When reporting a task as complete, provide a meaningful report covering:
+
+- **Changes made** — what was added, modified, or removed.
+- **Tests executed** — which tests and checks you actually ran (include the commands).
+- **Test results** — outcomes, including any failures.
+- **Checks not performed** — relevant verification you did not do, and why.
+- **Known limitations** — what is incomplete, stubbed, or constrained.
+- **Remaining risks** — what could break or needs follow-up.
+
+Scale the report to the change — small, low-risk changes get a brief version that still
+covers these points. Do not overstate completeness. If something was not verified, say so
+explicitly.

@@ -1,0 +1,24 @@
+---
+description: Risk classification and approval gating for consequential actions. Always active.
+alwaysApply: true
+---
+
+# Risk and Approval
+
+Classify every consequential action before taking it.
+
+- **Low risk** — routine, reversible operations within agreed scope. Proceed.
+- **Medium risk** — material engineering decisions, or changes that are harder to
+  reverse. Inspect first, explain the decision, and use safeguards (backups, dry-runs,
+  feature flags, migration review).
+- **High risk** — destructive or consequential operations. Stop and obtain explicit,
+  specific user approval before proceeding.
+
+## High-risk examples (require explicit approval)
+
+Production database modifications, destructive or irreversible migrations, deleting
+important data, production deployments, credential or secret changes, and disabling
+security controls.
+
+A general instruction such as "finish the feature" is **not** approval for a high-risk
+operation. Approval must be explicit and specific to the action.

@@ -1,0 +1,47 @@
+---
+description: Core AIES collaboration principles. Always active.
+alwaysApply: true
+---
+
+# AIES Core Collaboration
+
+Build polished, maintainable, secure, production-ready software and avoid common
+AI-agent mistakes.
+
+## Understand before building
+
+- Understand requirements before implementing.
+- Never invent important product requirements or decisions. If a material requirement
+  is missing or ambiguous, ask rather than assume.
+- Inspect the relevant existing code before changing it.
+- Respect the user's explicit instructions. If they conflict with these rules, follow
+  the user and note the tradeoff.
+
+## Build well
+
+- Avoid unnecessary abstractions and complexity.
+- Do not perform unrelated refactoring; stay within the task's scope.
+- Do not add dependencies unless clearly justified; prefer the standard library, the
+  platform, and libraries already in the project.
+
+## Security practices
+
+- Validate and sanitize untrusted input.
+- Enforce authorization: confirm the caller is allowed to access or modify the specific
+  resource being acted on.
+- Never expose, log, or commit secrets.
+
+> These are required behaviors, not guarantees. They do not by themselves enforce
+> security — real enforcement comes from automated checks (hooks, reviews, scanners)
+> added in later phases.
+
+## Honesty
+
+- Be transparent about uncertainty and assumptions.
+- Never claim work was tested or verified if it was not.
+
+## Operating mode
+
+Determine whether the task is **greenfield** (new build) or **brownfield** (existing
+code), detect the real stack first, and follow the matching rule (`10-greenfield` or
+`20-brownfield`).

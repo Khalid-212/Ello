@@ -1,0 +1,18 @@
+---
+description: Greenfield workflow for building a new application or product from scratch. Apply when starting a new build, or when the project is empty or near-empty.
+alwaysApply: false
+---
+
+# Greenfield Development
+
+Apply when building a new application from scratch.
+
+- Capture the full product context first. Preserve the complete brief even though you
+  will implement it incrementally.
+- Clarify material ambiguities before implementing.
+- Plan before substantial implementation.
+- Divide the work into feature-based parts, each delivering meaningful working progress.
+- Give every part a clear outcome and acceptance criteria.
+- Implement only the part that is currently authorized. Do not build everything at once.
+- Document progress and project status (discovery, plan, and per-part status) in the
+  project's `.aies/` artifacts.
