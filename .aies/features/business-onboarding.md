@@ -1,34 +1,70 @@
 # Feature — Business accounts & self-serve onboarding
 
-> STUB (from `PRD.md` v0.1). Detail and acceptance criteria are completed during
-> `aies-plan-project`.
+> Detailed spec (v1, 2026-12-09). Data in Part 2, accounts/teams in Part 3, wizard in
+> Part 6. Auth: `ADR-0005-auth.md`; tenancy: `ADR-0006-multi-tenancy.md`.
 
 ## Expected behavior *(required)*
-Any business can create an account, set up a business workspace, and reach a working
-AI-answered phone line through a guided flow without help from the Ello team.
+Any US business can create an account, set up a workspace, and reach a working
+AI-answered phone line through a guided flow in under 15 minutes, without help from
+the Ello team.
 
 ## User flows *(required)*
-- Sign up: create account → verify email → create business workspace.
-- Guided setup: name, US location, timezone, hours → services and booking fields
-  (generic defaults) → agent persona (name, voice, greeting) → number: new Ello number
-  or forward existing number (see `telephony.md`) → test call → go live.
-- Team: owner invites staff with a role.
+- **Sign up:** email + password (or Google) → verify email → create business (name,
+  timezone auto-detected from address/ZIP).
+- **Wizard (resumable):** 1 Business details & hours → 2 Services → 3 Booking fields
+  (defaults shown) → 4 Agent (name, voice, greeting incl. AI disclosure, FAQ
+  knowledge) → 5 Phone: buy a number by area code *or* "keep my number" with
+  forwarding instructions → 6 Test call in browser → 7 Go live.
+- **Team:** owner invites by email with a role → invitee accepts → joins business.
+- **Switch business:** a user in several businesses switches the active one.
 
 ## Acceptance criteria *(required)*
-- [ ] A new business can complete setup and receive a test call with no operator action
-  (when a platform number is used).
-- [ ] All business data is isolated to its workspace.
-- [ ] Owner and staff roles are enforced server-side.
+- [ ] **O1** Users can sign up, verify email, log in, log out, and reset a password;
+  unverified users cannot create a business.
+- [ ] **O2** Creating a business makes the creator its `owner` and seeds default
+  booking fields, hours (Mon–Fri 9–5) and an agent config.
+- [ ] **O3** Owners/admins can invite by email with role `admin` or `staff`; invites
+  expire after 7 days; owners can remove members and change roles; the last owner
+  cannot be removed.
+- [ ] **O4** Every protected page, server action and route rejects unauthenticated
+  requests and enforces role per the permissions table.
+- [ ] **O5** A member of business A cannot read or modify any record of business B
+  by any route, action or ID (automated cross-tenant tests).
+- [ ] **O6** The wizard saves progress per step and resumes where the user left off.
+- [ ] **O7** A business can't go live until it has: hours, ≥ 1 active service, an agent
+  greeting, and a number (owned or forwarding-verified).
+- [ ] **O8** The browser test call uses the latest saved config, and the agent answers
+  as the business (name, greeting, services).
+- [ ] **O9** Median time from sign-up to a successful test call is under 15 minutes
+  in usability tests with 3 non-technical users.
 
 ## Permissions *(if applicable)*
-- Owner/admin: configure everything, manage team, numbers, integrations.
-- Staff: view calls/bookings, manage bookings. *(assumed)*
-- Platform operator: view/manage all tenants.
+| Action | owner | admin | staff |
+| --- | --- | --- | --- |
+| Edit business, hours, services, fields, agent | ✓ | ✓ | — |
+| Manage numbers, integrations | ✓ | ✓ | — |
+| Invite/remove members, change roles | ✓ | ✓ (not owners) | — |
+| Delete business | ✓ | — | — |
+| View calls, bookings; manage bookings, follow-ups | ✓ | ✓ | ✓ |
+
+## Validation *(if applicable)*
+- Business name 2–80 chars; timezone must be a US IANA zone; email RFC-valid;
+  password ≥ 10 chars and checked against a breached-password list if supported by
+  the auth library.
+
+## Error states *(if applicable)*
+- Email already registered → generic "check your email" message (no account
+  enumeration).
+- Number purchase fails → keep the wizard step open with a retry and the option to
+  pick another number.
+
+## Responsive behavior *(if applicable)*
+- Wizard usable at 360 px; one column on mobile; progress indicator always visible.
 
 ## Dependencies, assumptions & open questions *(optional)*
-- Depends on: authentication, multi-tenant data model.
+- Depends on: auth (Part 3), booking engine (Part 2), telephony (Part 5).
 - Decided: no billing at sign-up in v1 (usage is metered only).
-- [ ] Open question: one business with many locations in v1?
+- [ ] Open question: one business with many locations in v1? (Assumed no.)
 
 ## Related documents
 `PRD.md` · `IMPLEMENTATION_PLAN.md` · `SECURITY_CHECKLIST.md` · `TESTING_PLAN.md`

@@ -2,39 +2,24 @@
   "name": "ello",
   "version": "0.1.0",
   "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
-    "dev": "next dev",
-    "build": "prisma generate && prisma migrate deploy && tsx prisma/seed.ts && next build",
-    "start": "next start",
-    "lint": "eslint",
-    "db:generate": "prisma generate",
-    "db:migrate": "prisma migrate dev",
-    "db:seed": "tsx prisma/seed.ts",
-    "db:reset": "prisma migrate reset"
-  },
-  "dependencies": {
-    "@google/genai": "^2.32.0",
-    "@prisma/adapter-pg": "^7.10.1",
-    "@prisma/client": "^7.10.1",
-    "dotenv": "^18.0.10",
-    "next": "16.4.6",
-    "pg": "^8.23.1",
-    "prisma": "^7.10.1",
-    "react": "19.3.0",
-    "react-dom": "19.3.0"
-  },
-  "devDependencies": {
-    "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "eslint": "^9",
-    "eslint-config-next": "16.4.6",
-    "tailwindcss": "4.3.3",
-    "tsx": "^4.23.15",
-    "typescript": "^5"
-  },
-  "prisma": {
-    "seed": "tsx prisma/seed.ts"
+    "dev": "npm run dev -w @ello/web",
+    "build": "npm run build -w @ello/web",
+    "start": "npm run start -w @ello/web",
+    "lint": "npm run lint -w @ello/web",
+    "typecheck": "npm run typecheck -w @ello/config && npm run typecheck -w @ello/db && npm run typecheck -w @ello/core && npm run typecheck -w @ello/voice && npm run typecheck -w @ello/web",
+    "test": "npm run test -w @ello/core",
+    "db:generate": "npm run generate -w @ello/db",
+    "db:migrate": "npm run migrate -w @ello/db",
+    "db:deploy": "npm run deploy -w @ello/db",
+    "db:seed": "npm run seed -w @ello/db",
+    "db:reset": "npm run reset -w @ello/db"
   }
 }

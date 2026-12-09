@@ -1,36 +1,55 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Ello
 
-## Getting Started
+AI phone receptionist (MVP: browser demo for a single dealership). This repo is an npm workspaces monorepo.
 
-First, run the development server:
+| Path | Role |
+| --- | --- |
+| `apps/web` | Next.js demo (home, receptionist, dashboard) |
+| `apps/voice` | Voice gateway stub (Part 4) |
+| `packages/core` | Booking, tools, prompts |
+| `packages/db` | Prisma schema, client, seed |
+| `packages/config` | Shared env schema and TypeScript base |
+
+## Requirements
+
+- Node.js 22 (`nvm use` reads `.nvmrc`)
+- Docker (local Postgres for the app and tests)
+- A `GEMINI_API_KEY`
+
+## Setup
 
 ```bash
+cp .env.example .env
+# Set GEMINI_API_KEY. For local Docker Postgres also set:
+# DATABASE_URL="postgresql://ello:ello@127.0.0.1:5439/ello"
+# DIRECT_URL="postgresql://ello:ello@127.0.0.1:5439/ello"
+
+docker compose up -d
+npm install
+npm run db:generate
+npm run db:deploy
+npm run db:seed
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000). Demo call: `/receptionist`. Staff dashboard: `/dashboard`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts (from the repo root)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Next.js dev server |
+| `npm run build` | Production build of the web app (does **not** migrate or seed) |
+| `npm start` | Production server after `build` |
+| `npm run lint` | ESLint for the web app |
+| `npm run typecheck` | `tsc --noEmit` in every workspace |
+| `npm test` | Booking characterisation tests (needs Docker Postgres) |
+| `npm run db:generate` | Prisma client |
+| `npm run db:migrate` | Dev migrations |
+| `npm run db:deploy` | Apply migrations (`prisma migrate deploy`) |
+| `npm run db:seed` | Seed AutoCare Motors if the database is empty |
+| `npm run db:reset` | Destructive local reset |
 
-## Learn More
+## Tests
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`npm test` talks to `ello_test` on `localhost:5439` (created by `docker compose up -d`). It does not use your app `DATABASE_URL`.

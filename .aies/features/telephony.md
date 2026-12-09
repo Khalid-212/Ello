@@ -1,43 +1,59 @@
 # Feature — Phone numbers & telephony
 
-> STUB (from `PRD.md` v0.1). Provider choice is an architecture decision for
-> `aies-plan-project`; options are listed in `PRD.md` → Constraints.
+> Detailed spec (v1, 2026-12-09). Built in Part 5 (number UI in Part 6). Decisions:
+> `ADR-0002-voice-runtime.md`, `ADR-0003-telephony-provider.md`.
 
 ## Expected behavior *(required)*
-Inbound calls to a business's number are answered by that business's AI agent in real
-time. A business can either get a number from the platform or keep its existing
-number. A cheap testing path exists before full carrier verification.
+Inbound calls to a business's Ello number are answered by that business's AI agent
+in real time. Calls can be direct or forwarded from the business's existing number.
+A business can buy a US number in the app, or keep its own number via carrier
+forwarding.
 
 ## User flows *(required)*
-- New number: pick US area code → choose available number → assigned → calls route to
-  the agent.
-- Existing number (decided production path): get an Ello number → enable call
-  forwarding (always / when busy / no answer) with the business's carrier, using
-  in-app per-carrier instructions → test call.
-- Phone-app bridge: **testing spike only**, not a production feature.
-- Testing: browser call (exists today) and a trial/low-cost US provider number.
+- **New number:** pick US area code → choose from available numbers → purchased and
+  assigned → calls route to the agent.
+- **Keep existing number (decided production path):** business gets an Ello number →
+  follows per-carrier forwarding instructions (all calls / busy / no answer) →
+  "verify forwarding" places a test call to the business number and confirms it
+  reaches Ello.
+- **Testing:** browser test call (Part 4) and a low-cost provider number.
+- Phone-app bridge: optional spike S1 only, not a feature.
 
 ## Acceptance criteria *(required)*
-- [ ] A real PSTN call to a platform number reaches the correct business's agent.
-- [ ] Forwarded calls are attributed to the right business and keep caller ID where the
-  carrier provides it.
-- [ ] Provider webhooks are signature-verified; unknown numbers are rejected safely.
-- [ ] Call start/end, duration and caller number are recorded per call.
+- [ ] **P1** A real PSTN call to an assigned number reaches the correct business's
+  agent; first agent audio within 2 s of answer.
+- [ ] **P2** Inbound webhooks with a missing or invalid signature are rejected (401)
+  and logged; valid ones are idempotent on provider call id.
+- [ ] **P3** Calls to numbers not assigned to a live business get a polite message and
+  hang-up, and the operator is alerted. Calls to a `DRAFT` business are accepted only
+  from its members' test calls.
+- [ ] **P4** Forwarded calls are attributed to the right business and record caller
+  number and original called number where the carrier provides them.
+- [ ] **P5** The gateway accepts media only with a valid, unexpired, single-use call
+  token bound to that call.
+- [ ] **P6** Call start, answer, end, duration, caller number and outcome are recorded.
+  Telephony seconds and AI usage are written as `UsageRecord`s.
+- [ ] **P7** On AI or gateway failure the caller hears a fallback and is never left
+  in silence for more than 5 s (see ai-voice-agent V5).
+- [ ] **P8** Gateway deploys drain: no new calls on a shutting-down instance; active
+  calls continue until they end or a 15-minute cap.
+- [ ] **P9** Admins can search, buy and release numbers in the UI; release requires
+  confirmation and is audit-logged.
 
 ## Error states *(if applicable)*
-- AI unavailable → recorded fallback message and voicemail/message capture; staff
-  notified.
-- Number not assigned to any business → polite rejection, operator alert.
+- Number purchase failure → shown with retry; nothing assigned.
+- Forwarding verification fails → carrier-specific troubleshooting tips.
 
 ## Scope *(optional)*
 - **In scope:** US inbound voice, platform numbers, forwarded calls, usage metering.
 - **Out of scope (v1):** live transfer, SMS, non-US numbers, production phone app.
 
 ## Dependencies, assumptions & open questions *(optional)*
-- Depends on: business accounts, AI voice agent.
+- Depends on: business accounts, AI voice agent, gateway.
 - Decided: US market; forwarding for existing numbers; no live transfer in v1.
-- [ ] Open question: provider choice (planning step).
-- [ ] Open question: audio recording, given all-party-consent states.
+- [ ] Open question: audio recording, given all-party-consent states (default off).
+- Owner action: create and fund the telephony provider account (keys go into
+  secrets, never the repo).
 
 ## Related documents
 `PRD.md` · `IMPLEMENTATION_PLAN.md` · `SECURITY_CHECKLIST.md` · `TESTING_PLAN.md`
