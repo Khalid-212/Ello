@@ -22,22 +22,22 @@ books atomically, and gets a reference back to read to the caller.
 - **Staff:** view diary, reschedule/cancel, create a booking manually, block time.
 
 ## Acceptance criteria *(required)*
-- [ ] **B1** Availability only returns slots inside opening hours, outside closure
+- [x] **B1** Availability only returns slots inside opening hours, outside closure
   dates, at least `leadTimeMinutes` from now, and within `maxDaysAhead`.
-- [ ] **B2** Availability is computed in `Business.timezone`; tests pass across both
+- [x] **B2** Availability is computed in `Business.timezone`; tests pass across both
   US DST transitions and for at least two US time zones.
-- [ ] **B3** A slot is offered only while overlapping active (`PENDING`/`CONFIRMED`)
+- [x] **B3** A slot is offered only while overlapping active (`PENDING`/`CONFIRMED`)
   appointments are fewer than the business's capacity.
-- [ ] **B4** Two concurrent `create_booking` calls for the last free capacity result in
+- [x] **B4** Two concurrent `create_booking` calls for the last free capacity result in
   exactly one success and one `SLOT_TAKEN` error.
-- [ ] **B5** Field values are validated against the business's definitions (required,
+- [x] **B5** Field values are validated against the business's definitions (required,
   type, options). Invalid input returns `{ ok: false, code: 'INVALID_FIELDS',
   fields }` and nothing is written.
-- [ ] **B6** Customers are matched by `(businessId, phoneE164)`; a repeat caller reuses
+- [x] **B6** Customers are matched by `(businessId, phoneE164)`; a repeat caller reuses
   the existing customer record.
-- [ ] **B7** Each booking gets a reference unique within the business (short,
+- [x] **B7** Each booking gets a reference unique within the business (short,
   speakable, no ambiguous characters) and stores the originating `callId`.
-- [ ] **B8** Reschedule and cancel by phone require the caller's phone number to match
+- [x] **B8** Reschedule and cancel by phone require the caller's phone number to match
   the booking's customer, and they free the capacity.
 - [ ] **B9** Admins can create/edit/reorder/delete custom fields, services, hours,
   closures and settings in the UI; changes apply to the next call.

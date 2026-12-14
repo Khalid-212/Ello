@@ -1,147 +1,414 @@
 import { Type, type FunctionDeclaration } from "@google/genai";
-import { prisma } from "@ello/db";
+import type { Prisma } from "@ello/db";
+import { z } from "zod";
 import {
-  createAppointment,
-  getAvailableSlots,
-  listActiveServices,
-} from "./appointments";
+  cancelBooking,
+  createBooking,
+  findCallerBookings,
+  getAvailability,
+  rescheduleBooking,
+} from "./booking";
 import {
+  currentAgentConfig,
   formatOpeningHours,
-  formatPriceFromPence,
-  getDealershipBySlug,
-} from "./dealership";
+  formatPriceFromCents,
+  getBusinessForTenant,
+} from "./business";
+import {
+  appendCallEvent,
+  applyCallOutcome,
+  markCallBooked,
+} from "./calls";
+import { toFieldDefs, type BookingFieldDef } from "./fields";
+import {
+  createFollowUp,
+  enqueueStaffNotification,
+  upsertCustomerByPhone,
+} from "./follow-up";
+import { redactSecrets } from "./outcomes";
+import type { TenantContext } from "./tenancy";
+import { ToolTimeoutError, withTimeout } from "./timeout";
 
-export const AGENT_TOOL_DECLARATIONS: FunctionDeclaration[] = [
-  {
-    name: "get_dealership_info",
-    description:
-      "Get dealership name, address, phone, about text, opening hours, and transfer targets.",
-    parameters: {
-      type: Type.OBJECT,
-      properties: {},
-    },
-  },
-  {
-    name: "list_services",
-    description:
-      "List active workshop services with duration and starting price.",
-    parameters: {
-      type: Type.OBJECT,
-      properties: {},
-    },
-  },
-  {
-    name: "get_service_info",
-    description: "Get details for one service by slug.",
-    parameters: {
-      type: Type.OBJECT,
-      properties: {
-        serviceSlug: {
-          type: Type.STRING,
-          description:
-            "Service slug such as oil-change, general-service, brake-inspection, tyre-replacement, diagnostics.",
-        },
-      },
-      required: ["serviceSlug"],
-    },
-  },
-  {
-    name: "check_availability",
-    description:
-      "Check open appointment slots for a service on a given date (YYYY-MM-DD).",
-    parameters: {
-      type: Type.OBJECT,
-      properties: {
-        serviceSlug: { type: Type.STRING },
-        date: {
-          type: Type.STRING,
-          description: "Date in YYYY-MM-DD",
-        },
-      },
-      required: ["serviceSlug", "date"],
-    },
-  },
-  {
-    name: "create_booking",
-    description:
-      "Create a confirmed workshop appointment after collecting name, registration, service, date and time. Only call when the caller has confirmed the details.",
-    parameters: {
-      type: Type.OBJECT,
-      properties: {
-        customerName: { type: Type.STRING },
-        customerPhone: { type: Type.STRING },
-        registration: { type: Type.STRING },
-        serviceSlug: { type: Type.STRING },
-        date: { type: Type.STRING, description: "YYYY-MM-DD" },
-        time: { type: Type.STRING, description: "HH:MM 24h" },
-        notes: { type: Type.STRING },
-      },
-      required: [
-        "customerName",
-        "registration",
-        "serviceSlug",
-        "date",
-        "time",
-      ],
-    },
-  },
-  {
-    name: "end_call",
-    description:
-      "End the phone call after the conversation is finished. Call this when the caller says goodbye, asks to hang up, or clearly no longer needs help. Say a brief warm goodbye first, then call this tool.",
-    parameters: {
-      type: Type.OBJECT,
-      properties: {
-        reason: {
-          type: Type.STRING,
-          description:
-            "Short reason such as caller_goodbye, request_hang_up, or done_helping.",
-        },
-      },
-    },
-  },
-];
+export const TOOL_TIMEOUT_MS = 4_000;
 
-export async function executeAgentTool(
-  name: string,
+export const ALL_AGENT_TOOLS = [
+  "get_business_info",
+  "list_services",
+  "get_service_info",
+  "check_availability",
+  "create_booking",
+  "find_my_bookings",
+  "reschedule_booking",
+  "cancel_booking",
+  "take_message",
+  "end_call",
+] as const;
+
+export type AgentToolName = (typeof ALL_AGENT_TOOLS)[number];
+
+const emptySchema = z.object({});
+const serviceSlugSchema = z.object({
+  serviceSlug: z.string().min(1, "serviceSlug is required"),
+});
+const availabilitySchema = z.object({
+  serviceSlug: z.string().min(1, "serviceSlug is required"),
+  date: z.string().min(1, "date is required"),
+});
+const createBookingSchema = z
+  .object({
+    customerName: z.string().min(1, "customerName is required"),
+    customerPhone: z.string().min(1, "customerPhone is required"),
+    serviceSlug: z.string().min(1, "serviceSlug is required"),
+    date: z.string().min(1, "date is required"),
+    time: z.string().min(1, "time is required"),
+    notes: z.string().optional(),
+  })
+  .passthrough();
+const findBookingsSchema = z.object({
+  callerPhone: z.string().min(1, "callerPhone is required"),
+});
+const mutateBookingSchema = z
+  .object({
+    callerPhone: z.string().min(1, "callerPhone is required"),
+    reference: z.string().optional(),
+    appointmentId: z.string().optional(),
+  })
+  .refine((value) => Boolean(value.reference || value.appointmentId), {
+    message: "reference or appointmentId is required",
+  });
+const rescheduleSchema = z
+  .object({
+    callerPhone: z.string().min(1, "callerPhone is required"),
+    date: z.string().min(1, "date is required"),
+    time: z.string().min(1, "time is required"),
+    reference: z.string().optional(),
+    appointmentId: z.string().optional(),
+  })
+  .refine((value) => Boolean(value.reference || value.appointmentId), {
+    message: "reference or appointmentId is required",
+  });
+const takeMessageSchema = z.object({
+  message: z.string().min(1, "message is required"),
+  callerName: z.string().optional(),
+  callerPhone: z.string().optional(),
+});
+const endCallSchema = z.object({
+  reason: z.string().optional(),
+});
+
+const TOOL_SCHEMAS: Record<AgentToolName, z.ZodType> = {
+  get_business_info: emptySchema,
+  list_services: emptySchema,
+  get_service_info: serviceSlugSchema,
+  check_availability: availabilitySchema,
+  create_booking: createBookingSchema,
+  find_my_bookings: findBookingsSchema,
+  reschedule_booking: rescheduleSchema,
+  cancel_booking: mutateBookingSchema,
+  take_message: takeMessageSchema,
+  end_call: endCallSchema,
+};
+
+function fieldProperty(def: BookingFieldDef) {
+  const description = `${def.label}${def.required ? " (required)" : ""}`;
+  if (def.type === "NUMBER") {
+    return { type: Type.NUMBER, description };
+  }
+  if (def.type === "SELECT" && def.options && def.options.length > 0) {
+    return { type: Type.STRING, description, enum: def.options };
+  }
+  return { type: Type.STRING, description };
+}
+
+function enabledSet(enabled?: string[] | null) {
+  if (!enabled) return null;
+  return new Set(enabled);
+}
+
+export function buildAgentToolDeclarations(
+  fields: BookingFieldDef[] = [],
+  enabledTools?: string[] | null,
+): FunctionDeclaration[] {
+  const customProperties: Record<string, ReturnType<typeof fieldProperty>> = {};
+  const requiredCustom: string[] = [];
+  for (const def of fields) {
+    if (def.serviceId) continue;
+    customProperties[def.key] = fieldProperty(def);
+    if (def.required) requiredCustom.push(def.key);
+  }
+
+  const allowed = enabledSet(enabledTools);
+  const declarations: FunctionDeclaration[] = [
+    {
+      name: "get_business_info",
+      description:
+        "Call when the caller asks about this business: name, address, phone, about text, or opening hours. Do not invent these facts.",
+      parameters: { type: Type.OBJECT, properties: {} },
+    },
+    {
+      name: "list_services",
+      description:
+        "Call when the caller asks what services you offer, prices, or durations. Returns the live service list.",
+      parameters: { type: Type.OBJECT, properties: {} },
+    },
+    {
+      name: "get_service_info",
+      description:
+        "Call for details on one service once you know its slug from list_services.",
+      parameters: {
+        type: Type.OBJECT,
+        properties: {
+          serviceSlug: {
+            type: Type.STRING,
+            description: "Service slug such as oil-change or brake-inspection.",
+          },
+        },
+        required: ["serviceSlug"],
+      },
+    },
+    {
+      name: "check_availability",
+      description:
+        "Check open appointment slots for a service on a given date (YYYY-MM-DD).",
+      parameters: {
+        type: Type.OBJECT,
+        properties: {
+          serviceSlug: { type: Type.STRING },
+          date: { type: Type.STRING, description: "Date in YYYY-MM-DD" },
+        },
+        required: ["serviceSlug", "date"],
+      },
+    },
+    {
+      name: "create_booking",
+      description:
+        "Create a confirmed appointment after collecting name, phone, required custom fields, service, date and time. Only call when the caller has confirmed the details.",
+      parameters: {
+        type: Type.OBJECT,
+        properties: {
+          customerName: { type: Type.STRING },
+          customerPhone: {
+            type: Type.STRING,
+            description: "Caller phone number, US format.",
+          },
+          serviceSlug: { type: Type.STRING },
+          date: { type: Type.STRING, description: "YYYY-MM-DD" },
+          time: { type: Type.STRING, description: "HH:MM 24h" },
+          notes: { type: Type.STRING },
+          ...customProperties,
+        },
+        required: [
+          "customerName",
+          "customerPhone",
+          "serviceSlug",
+          "date",
+          "time",
+          ...requiredCustom,
+        ],
+      },
+    },
+    {
+      name: "find_my_bookings",
+      description:
+        "Look up upcoming bookings for this caller using their phone number.",
+      parameters: {
+        type: Type.OBJECT,
+        properties: {
+          callerPhone: {
+            type: Type.STRING,
+            description: "Caller phone number, US format.",
+          },
+        },
+        required: ["callerPhone"],
+      },
+    },
+    {
+      name: "reschedule_booking",
+      description:
+        "Move an existing booking to a new date and time after checking availability.",
+      parameters: {
+        type: Type.OBJECT,
+        properties: {
+          callerPhone: { type: Type.STRING },
+          reference: {
+            type: Type.STRING,
+            description: "Spoken booking reference.",
+          },
+          appointmentId: { type: Type.STRING },
+          date: { type: Type.STRING, description: "YYYY-MM-DD" },
+          time: { type: Type.STRING, description: "HH:MM 24h" },
+        },
+        required: ["callerPhone", "date", "time"],
+      },
+    },
+    {
+      name: "cancel_booking",
+      description: "Cancel an existing booking for this caller.",
+      parameters: {
+        type: Type.OBJECT,
+        properties: {
+          callerPhone: { type: Type.STRING },
+          reference: { type: Type.STRING },
+          appointmentId: { type: Type.STRING },
+        },
+        required: ["callerPhone"],
+      },
+    },
+    {
+      name: "take_message",
+      description:
+        "Take a callback message for staff when the caller wants a person or the request is out of scope.",
+      parameters: {
+        type: Type.OBJECT,
+        properties: {
+          callerName: { type: Type.STRING },
+          callerPhone: { type: Type.STRING },
+          message: { type: Type.STRING, description: "What the caller asked for." },
+        },
+        required: ["message"],
+      },
+    },
+    {
+      name: "end_call",
+      description:
+        "Hang up the call. After a brief goodbye, call this when the caller's need is met and they have nothing else, when they say goodbye or thanks that's all, or when they ask to hang up. Do not stay on the line chatting.",
+      parameters: {
+        type: Type.OBJECT,
+        properties: {
+          reason: {
+            type: Type.STRING,
+            description:
+              "Short reason such as caller_goodbye, request_hang_up, or done_helping.",
+          },
+        },
+      },
+    },
+  ];
+
+  if (!allowed) return declarations;
+  return declarations.filter((item) => allowed.has(item.name ?? ""));
+}
+
+/** Demo declarations with the seeded vehicle_registration field. */
+export const AGENT_TOOL_DECLARATIONS = buildAgentToolDeclarations([
+  {
+    key: "vehicle_registration",
+    label: "Vehicle registration",
+    type: "TEXT",
+    required: true,
+    options: null,
+    serviceId: null,
+  },
+]);
+
+function collectFieldValues(
   args: Record<string, unknown>,
-  context: { callId?: string },
+  fields: BookingFieldDef[],
 ) {
+  const collected: Record<string, unknown> = {};
+  const nested = args.fieldValues;
+  if (nested && typeof nested === "object" && !Array.isArray(nested)) {
+    Object.assign(collected, nested as Record<string, unknown>);
+  }
+  for (const def of fields) {
+    if (args[def.key] != null) collected[def.key] = args[def.key];
+  }
+  if (args.registration != null && collected.vehicle_registration == null) {
+    collected.vehicle_registration = args.registration;
+  }
+  return collected;
+}
+
+function formatAvailability(result: Awaited<ReturnType<typeof getAvailability>>) {
+  if (!result.ok) return result;
+  return {
+    ok: true,
+    date: result.date,
+    timezone: result.timezone,
+    slots: result.slots,
+    openTime: result.openTime,
+    closeTime: result.closeTime,
+    message: result.message,
+    nextDates: result.nextDates,
+    service: result.service.name,
+    serviceSlug: result.service.slug,
+    durationMinutes: result.service.durationMinutes,
+  };
+}
+
+function invalidInput(error: z.ZodError) {
+  return {
+    ok: false as const,
+    code: "INVALID_INPUT" as const,
+    error: error.issues.map((issue) => issue.message).join("; ") || "Invalid input.",
+  };
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    return value as Record<string, unknown>;
+  }
+  return {};
+}
+
+type ToolRunContext = {
+  callId?: string;
+  tenant: TenantContext;
+  source?: "PHONE" | "WEB_TEST";
+};
+
+async function runNamedTool(
+  name: AgentToolName,
+  args: Record<string, unknown>,
+  context: ToolRunContext,
+): Promise<Record<string, unknown>> {
+  const ctx = context.tenant;
+
   switch (name) {
-    case "get_dealership_info": {
-      const dealership = await getDealershipBySlug();
-      if (!dealership) return { ok: false, error: "Dealership not found." };
+    case "get_business_info": {
+      const business = await getBusinessForTenant(ctx);
+      if (!business) return { ok: false, error: "Business not found." };
+      const agent = currentAgentConfig(business);
       return {
         ok: true,
-        name: dealership.name,
-        phone: dealership.phone,
-        address: `${dealership.addressLine1}, ${dealership.city} ${dealership.postcode}`,
-        about: dealership.about,
-        openingHours: formatOpeningHours(dealership.openingHours),
-        transferTargets: dealership.transferTargets.map((target) => ({
-          name: target.name,
-          role: target.role,
-          extension: target.extension,
-        })),
+        name: business.name,
+        phone: business.phone,
+        timezone: business.timezone,
+        address: [
+          business.addressLine1,
+          business.city,
+          business.region,
+          business.postalCode,
+        ]
+          .filter(Boolean)
+          .join(", "),
+        about: business.about,
+        greeting: agent?.greeting,
+        openingHours: formatOpeningHours(business.openingHours),
       };
     }
     case "list_services": {
-      const services = await listActiveServices();
+      const business = await getBusinessForTenant(ctx);
+      if (!business) return { ok: false, error: "Business not found." };
       return {
         ok: true,
-        services: services.map((service) => ({
+        services: business.services.map((service) => ({
           slug: service.slug,
           name: service.name,
           description: service.description,
           durationMinutes: service.durationMinutes,
-          priceFrom: formatPriceFromPence(service.priceFromPence),
+          priceFrom: formatPriceFromCents(
+            service.priceFromCents,
+            business.currency,
+          ),
         })),
       };
     }
     case "get_service_info": {
+      const business = await getBusinessForTenant(ctx);
+      if (!business) return { ok: false, error: "Business not found." };
       const serviceSlug = String(args.serviceSlug ?? "");
-      const services = await listActiveServices();
-      const service = services.find((item) => item.slug === serviceSlug);
+      const service = business.services.find((item) => item.slug === serviceSlug);
       if (!service) return { ok: false, error: "Unknown service." };
       return {
         ok: true,
@@ -149,53 +416,162 @@ export async function executeAgentTool(
         name: service.name,
         description: service.description,
         durationMinutes: service.durationMinutes,
-        priceFrom: formatPriceFromPence(service.priceFromPence),
+        priceFrom: formatPriceFromCents(
+          service.priceFromCents,
+          business.currency,
+        ),
       };
     }
     case "check_availability": {
-      return getAvailableSlots({
-        serviceSlug: String(args.serviceSlug ?? ""),
-        date: String(args.date ?? ""),
-      });
+      return formatAvailability(
+        await getAvailability(ctx, {
+          serviceSlug: String(args.serviceSlug ?? ""),
+          date: String(args.date ?? ""),
+        }),
+      );
     }
     case "create_booking": {
-      const result = await createAppointment({
+      const business = await getBusinessForTenant(ctx);
+      if (!business) return { ok: false, error: "Business not found." };
+      const fieldDefs = toFieldDefs(business.fieldDefs);
+      const result = await createBooking(ctx, {
         customerName: String(args.customerName ?? ""),
-        customerPhone: args.customerPhone
-          ? String(args.customerPhone)
-          : undefined,
-        registration: String(args.registration ?? ""),
+        customerPhone: String(args.customerPhone ?? ""),
         serviceSlug: String(args.serviceSlug ?? ""),
         date: String(args.date ?? ""),
         time: String(args.time ?? ""),
         notes: args.notes ? String(args.notes) : undefined,
         callId: context.callId,
+        fieldValues: collectFieldValues(args, fieldDefs),
+        source: context.source ?? "WEB_TEST",
       });
 
       if (!result.ok) return result;
 
       if (context.callId) {
-        await prisma.call.update({
-          where: { id: context.callId },
-          data: {
-            outcome: "BOOKED",
-            customerId: result.appointment.customerId,
-            summary: `Booked ${result.appointment.serviceType.name} for ${result.appointment.customer.fullName} (${result.appointment.vehicle.registration}) at ${result.appointment.startsAt.toISOString()} [${result.appointment.confirmationCode}]`,
-          },
+        await markCallBooked(ctx, {
+          callId: context.callId,
+          customerId: result.appointment.customerId,
+          summary: `Booked ${result.appointment.service?.name ?? "appointment"} for ${result.appointment.customer.fullName} at ${result.appointment.startsAt.toISOString()} [${result.appointment.reference}]`,
         });
       }
 
       return {
         ok: true,
-        confirmationCode: result.appointment.confirmationCode,
+        reference: result.appointment.reference,
         startsAt: result.appointment.startsAt.toISOString(),
         endsAt: result.appointment.endsAt.toISOString(),
-        service: result.appointment.serviceType.name,
+        timezone: business.timezone,
+        service: result.appointment.service?.name,
         customerName: result.appointment.customer.fullName,
-        registration: result.appointment.vehicle.registration,
+        fieldValues: result.appointment.fieldValues,
+      };
+    }
+    case "find_my_bookings": {
+      const result = await findCallerBookings(ctx, {
+        callerPhone: String(args.callerPhone ?? ""),
+      });
+      if (!result.ok) return result;
+      return {
+        ok: true,
+        bookings: result.appointments.map((appointment) => ({
+          id: appointment.id,
+          reference: appointment.reference,
+          startsAt: appointment.startsAt.toISOString(),
+          service: appointment.service?.name,
+          status: appointment.status,
+        })),
+      };
+    }
+    case "reschedule_booking": {
+      const result = await rescheduleBooking(ctx, {
+        callerPhone: String(args.callerPhone ?? ""),
+        reference: args.reference ? String(args.reference) : undefined,
+        appointmentId: args.appointmentId
+          ? String(args.appointmentId)
+          : undefined,
+        date: String(args.date ?? ""),
+        time: String(args.time ?? ""),
+      });
+      if (!result.ok) return result;
+      if (context.callId) {
+        await applyCallOutcome(ctx, {
+          callId: context.callId,
+          outcome: "INFO",
+          summary: `Rescheduled booking ${result.appointment.reference}`,
+        });
+      }
+      return {
+        ok: true,
+        reference: result.appointment.reference,
+        startsAt: result.appointment.startsAt.toISOString(),
+        endsAt: result.appointment.endsAt.toISOString(),
+      };
+    }
+    case "cancel_booking": {
+      const result = await cancelBooking(ctx, {
+        callerPhone: String(args.callerPhone ?? ""),
+        reference: args.reference ? String(args.reference) : undefined,
+        appointmentId: args.appointmentId
+          ? String(args.appointmentId)
+          : undefined,
+      });
+      if (!result.ok) return result;
+      if (context.callId) {
+        await applyCallOutcome(ctx, {
+          callId: context.callId,
+          outcome: "INFO",
+          summary: `Cancelled booking ${result.appointment.reference}`,
+        });
+      }
+      return {
+        ok: true,
+        reference: result.appointment.reference,
+        status: result.appointment.status,
+      };
+    }
+    case "take_message": {
+      const message = String(args.message ?? "").trim();
+      let customerId: string | undefined;
+      if (args.callerPhone) {
+        const customer = await upsertCustomerByPhone(ctx, {
+          fullName: args.callerName ? String(args.callerName) : undefined,
+          phone: String(args.callerPhone),
+        });
+        if (customer.ok) customerId = customer.customer.id;
+      }
+      const followUp = await createFollowUp(ctx, {
+        reason: message,
+        callId: context.callId,
+        customerId,
+      });
+      if (followUp) {
+        await enqueueStaffNotification(ctx, followUp.id);
+      }
+      if (context.callId) {
+        await applyCallOutcome(ctx, {
+          callId: context.callId,
+          outcome: "MESSAGE_TAKEN",
+          summary: message,
+          customerId,
+        });
+      }
+      return {
+        ok: true,
+        followUpId: followUp?.id,
+        message: "Message saved for the team.",
       };
     }
     case "end_call": {
+      if (context.callId) {
+        await applyCallOutcome(ctx, {
+          callId: context.callId,
+          outcome: "INFO",
+          summary: args.reason
+            ? `Call ended: ${String(args.reason)}`
+            : "Ello ended the call after the conversation finished",
+        });
+      }
       return {
         ok: true,
         shouldEndCall: true,
@@ -205,6 +581,96 @@ export async function executeAgentTool(
       };
     }
     default:
-      return { ok: false, error: `Unknown tool: ${name}` };
+      return { ok: false, code: "UNKNOWN_TOOL", error: `Unknown tool: ${name}` };
   }
+}
+
+export async function executeAgentTool(
+  name: string,
+  args: Record<string, unknown>,
+  context: ToolRunContext & { timeoutMs?: number },
+) {
+  const ctx = context.tenant;
+  if (!ctx?.businessId) return { ok: false, error: "Business is required." };
+
+  const business = await getBusinessForTenant(ctx);
+  const agent = business ? currentAgentConfig(business) : null;
+  const enabled = Array.isArray(agent?.enabledTools)
+    ? (agent.enabledTools as string[])
+    : null;
+
+  if (!ALL_AGENT_TOOLS.includes(name as AgentToolName)) {
+    return { ok: false, code: "UNKNOWN_TOOL", error: `Unknown tool: ${name}` };
+  }
+
+  if (enabled && !enabled.includes(name)) {
+    return {
+      ok: false,
+      code: "TOOL_DISABLED",
+      error: `${name} is not enabled for this agent.`,
+    };
+  }
+
+  const schema = TOOL_SCHEMAS[name as AgentToolName];
+  const parsed = schema.safeParse(args);
+  if (!parsed.success) return invalidInput(parsed.error);
+  const validArgs = asRecord(parsed.data);
+
+  if (context.callId) {
+    await appendCallEvent(ctx, {
+      callId: context.callId,
+      type: "TOOL_CALL",
+      role: "assistant",
+      payload: redactSecrets({ name, args: validArgs }) as Prisma.InputJsonValue,
+    });
+  }
+
+  try {
+    const result = await withTimeout(
+      runNamedTool(name as AgentToolName, validArgs, context),
+      context.timeoutMs ?? TOOL_TIMEOUT_MS,
+    );
+    if (context.callId) {
+      await appendCallEvent(ctx, {
+        callId: context.callId,
+        type: "TOOL_RESULT",
+        role: "tool",
+        payload: redactSecrets({ name, result }) as Prisma.InputJsonValue,
+      });
+    }
+    return result;
+  } catch (error) {
+    const timedOut = error instanceof ToolTimeoutError;
+    const result = timedOut
+      ? { ok: false, code: "TIMEOUT", error: "Tool timed out." }
+      : {
+          ok: false,
+          code: "TOOL_FAILED",
+          error: error instanceof Error ? error.message : "Tool failed.",
+        };
+    if (context.callId) {
+      await appendCallEvent(ctx, {
+        callId: context.callId,
+        type: "TOOL_RESULT",
+        role: "tool",
+        payload: redactSecrets({ name, result }) as Prisma.InputJsonValue,
+      });
+    }
+    return result;
+  }
+}
+
+export async function toolDeclarationsForTenant(ctx: TenantContext) {
+  const business = await getBusinessForTenant(ctx);
+  if (!business) return AGENT_TOOL_DECLARATIONS;
+  const agent = currentAgentConfig(business);
+  const enabled = Array.isArray(agent?.enabledTools)
+    ? (agent.enabledTools as string[])
+    : null;
+  return buildAgentToolDeclarations(toFieldDefs(business.fieldDefs), enabled);
+}
+
+export async function demoToolDeclarations(ctx?: TenantContext) {
+  if (!ctx) return AGENT_TOOL_DECLARATIONS;
+  return toolDeclarationsForTenant(ctx);
 }

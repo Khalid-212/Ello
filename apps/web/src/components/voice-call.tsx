@@ -1,11 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  GoogleGenAI,
-  type LiveServerMessage,
-  type Session,
-} from "@google/genai";
 import { PcmPlayer, startMicStreamer, type MicStreamer } from "@/lib/audio";
 import type { CallLanguage } from "@ello/core";
 
@@ -20,7 +15,21 @@ type TranscriptLine = {
 
 type HangUpOutcome = "ABANDONED" | "INFO";
 
-/** Merge Live transcription chunks that may be deltas or cumulative. */
+type GatewayMessage =
+  | { type: "ready"; callId?: string }
+  | { type: "audio"; data?: string }
+  | {
+      type: "transcript";
+      role?: "caller" | "assistant";
+      text?: string;
+      finished?: boolean;
+      interim?: boolean;
+    }
+  | { type: "interrupted" }
+  | { type: "status"; status?: string }
+  | { type: "ended"; outcome?: string; summary?: string }
+  | { type: "error"; message?: string };
+
 function mergeTranscript(prev: string, incoming: string) {
   if (!incoming) return prev;
   if (!prev) return incoming;
@@ -30,7 +39,6 @@ function mergeTranscript(prev: string, incoming: string) {
 
   const prevTrim = prev.trim();
   const nextTrim = incoming.trim();
-  // Interim hypothesis vs finalized segment often overlap — keep the fuller one.
   if (nextTrim && prev.includes(nextTrim)) return prev;
   if (prevTrim && incoming.includes(prevTrim)) return incoming;
 
@@ -45,8 +53,21 @@ function formatDuration(totalSeconds: number) {
   return `${minutes}:${seconds}`;
 }
 
-export function VoiceCall() {
-  const [language, setLanguage] = useState<CallLanguage>("en");
+export function VoiceCall({
+  businessName,
+  initialLanguage = "en",
+  onLanguageChange,
+}: {
+  businessName: string;
+  initialLanguage?: CallLanguage;
+  onLanguageChange?: (language: CallLanguage) => void;
+}) {
+  const [language, setLanguageState] = useState<CallLanguage>(initialLanguage);
+
+  function setLanguage(next: CallLanguage) {
+    setLanguageState(next);
+    if (next !== language) onLanguageChange?.(next);
+  }
   const [callState, setCallState] = useState<CallState>("idle");
   const [error, setError] = useState<string | null>(null);
   const [seconds, setSeconds] = useState(0);
@@ -54,20 +75,16 @@ export function VoiceCall() {
   const [transcript, setTranscript] = useState<TranscriptLine[]>([]);
   const [level, setLevel] = useState(0);
 
-  const sessionRef = useRef<Session | null>(null);
+  const socketRef = useRef<WebSocket | null>(null);
   const micRef = useRef<MicStreamer | null>(null);
   const playerRef = useRef<PcmPlayer | null>(null);
   const timerRef = useRef<number | null>(null);
   const callIdRef = useRef<string | null>(null);
   const sessionGenRef = useRef(0);
   const intentionalCloseRef = useRef(false);
-  const setupDoneRef = useRef(false);
   const sendAudioRef = useRef<((base64: string) => void) | null>(null);
   const callerLineIdRef = useRef<string | null>(null);
   const elloLineIdRef = useRef<string | null>(null);
-  const persistedLineIdsRef = useRef(new Set<string>());
-  const pendingHangUpRef = useRef(false);
-  const hangUpTimerRef = useRef<number | null>(null);
   const transcriptEndRef = useRef<HTMLDivElement | null>(null);
   const transcriptScrollerRef = useRef<HTMLDivElement | null>(null);
 
@@ -95,23 +112,9 @@ export function VoiceCall() {
     scroller.scrollTo({ top: scroller.scrollHeight, behavior: "smooth" });
   }, [transcript]);
 
-  function persistTurn(role: "caller" | "ello", text: string, lineId: string) {
-    const clean = text.trim();
-    if (!clean || !callIdRef.current) return;
-    if (persistedLineIdsRef.current.has(lineId)) return;
-    persistedLineIdsRef.current.add(lineId);
-
-    void fetch(`/api/calls/${callIdRef.current}/turns`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ role, text: clean }),
-    });
-  }
-
   function replaceLiveLine(role: "caller" | "ello", text: string) {
     const clean = text.trimStart();
     if (!clean) return;
-
     const idRef = role === "caller" ? callerLineIdRef : elloLineIdRef;
 
     setTranscript((current) => {
@@ -119,12 +122,8 @@ export function VoiceCall() {
       if (!id) {
         const nextId = `${role}-${Date.now()}-${current.length}`;
         idRef.current = nextId;
-        return [
-          ...current,
-          { id: nextId, role, text: clean, live: true },
-        ];
+        return [...current, { id: nextId, role, text: clean, live: true }];
       }
-
       return current.map((line) =>
         line.id === id ? { ...line, text: clean, live: true } : line,
       );
@@ -137,7 +136,6 @@ export function VoiceCall() {
     finished: boolean,
   ) {
     if (!chunk && !finished) return;
-
     const idRef = role === "caller" ? callerLineIdRef : elloLineIdRef;
 
     setTranscript((current) => {
@@ -150,231 +148,96 @@ export function VoiceCall() {
         idRef.current = id;
         next = [
           ...current,
-          {
-            id,
-            role,
-            text: chunk,
-            live: !finished,
-          },
+          { id, role, text: chunk, live: !finished },
         ];
       } else {
-        next = current.map((line) => {
-          if (line.id !== id) return line;
-          return {
-            ...line,
-            text: mergeTranscript(line.text, chunk),
-            live: !finished,
-          };
-        });
+        next = current.map((line) =>
+          line.id === id
+            ? {
+                ...line,
+                text: mergeTranscript(line.text, chunk),
+                live: !finished,
+              }
+            : line,
+        );
       }
 
       if (finished && id) {
-        const finalLine = next.find((line) => line.id === id);
         idRef.current = null;
-        if (finalLine) {
-          const trimmed = finalLine.text.trim();
-          next = next.map((line) =>
-            line.id === id ? { ...line, text: trimmed, live: false } : line,
-          );
-          if (trimmed) persistTurn(role, trimmed, id);
-        }
+        next = next.map((line) =>
+          line.id === id
+            ? { ...line, text: line.text.trim(), live: false }
+            : line,
+        );
       }
 
       return next;
     });
   }
 
-  function finalizeOpenLines() {
-    for (const role of ["caller", "ello"] as const) {
-      const idRef = role === "caller" ? callerLineIdRef : elloLineIdRef;
-      const id = idRef.current;
-      if (!id) continue;
-      idRef.current = null;
-      setTranscript((current) => {
-        const line = current.find((item) => item.id === id);
-        if (!line) return current;
-        const trimmed = line.text.trim();
-        if (trimmed) persistTurn(role, trimmed, id);
-        return current.map((item) =>
-          item.id === id ? { ...item, text: trimmed, live: false } : item,
-        );
-      });
-    }
-  }
-
-  function scheduleAgentHangUp() {
-    pendingHangUpRef.current = true;
-    if (hangUpTimerRef.current) window.clearTimeout(hangUpTimerRef.current);
-    // Fallback if turnComplete never arrives after the goodbye.
-    hangUpTimerRef.current = window.setTimeout(() => {
-      if (!pendingHangUpRef.current) return;
-      pendingHangUpRef.current = false;
-      void hangUp(true, "INFO");
-    }, 6500);
-  }
-
-  async function handleToolCalls(
-    session: Session,
-    message: LiveServerMessage,
-  ) {
-    const calls = message.toolCall?.functionCalls;
-    if (!calls?.length) return;
-
-    const ending = calls.some((call) => call.name === "end_call");
-    setStatusLine(
-      ending
-        ? language === "am"
-          ? "ጥሪው እየተቋረጠ ነው…"
-          : "Wrapping up…"
-        : language === "am"
-          ? "መረጃ በመፈለግ ላይ…"
-          : "Checking desk systems…",
-    );
-
-    const functionResponses = await Promise.all(
-      calls.map(async (call) => {
-        const response = await fetch("/api/tools/execute", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            name: call.name,
-            args: call.args ?? {},
-            callId: callIdRef.current,
-          }),
-        });
-        const payload = (await response.json()) as {
-          result?: Record<string, unknown>;
-          error?: string;
-        };
-
-        return {
-          id: call.id,
-          name: call.name,
-          response: payload.result ?? { ok: false, error: payload.error },
-        };
-      }),
-    );
-
-    session.sendToolResponse({ functionResponses });
-
-    if (ending) {
-      scheduleAgentHangUp();
-    }
-  }
-
-  function handleLiveMessage(
-    session: Session,
-    message: LiveServerMessage,
-    generation: number,
-  ) {
+  function handleGatewayMessage(message: GatewayMessage, generation: number) {
     if (generation !== sessionGenRef.current) return;
 
-    if (message.setupComplete && !setupDoneRef.current) {
-      setupDoneRef.current = true;
-      setStatusLine("Line open");
-
-      session.sendClientContent({
-        turns: [
-          {
-            role: "user",
-            parts: [
-              {
-                text:
-                  language === "am"
-                    ? "መስመሩ ተከፍቷል። አጭር ሰላምታ ስጥ ብለህ ለደዋዩ ብቻ ውጣ፣ ከዚያ ጠብቅ።"
-                    : "The phone line just connected. Give one short spoken greeting to the caller, then wait.",
-              },
-            ],
-          },
-        ],
-        turnComplete: true,
-      });
+    if (message.type === "ready") {
+      setCallState("live");
+      setStatusLine(language === "am" ? "እያዳመጥኩ ነው" : "Listening");
     }
 
-    if (message.goAway) {
-      setError("Live session is ending — answer again.");
-      setStatusLine("Line closing");
+    if (message.type === "status" && message.status) {
+      setStatusLine(message.status);
     }
 
-    if (message.toolCall) {
-      void handleToolCalls(session, message);
+    if (message.type === "audio" && message.data) {
+      playerRef.current?.enqueueBase64Pcm(message.data);
+      setStatusLine(language === "am" ? "ኤሎ እያወራ ነው" : "Ello speaking");
     }
 
-    if (message.serverContent?.interrupted) {
+    if (message.type === "interrupted") {
       playerRef.current?.interrupt();
-      // Close Ello's in-progress bubble; caller may keep speaking.
-      const elloId = elloLineIdRef.current;
-      if (elloId) {
+      if (elloLineIdRef.current) {
         upsertTranscriptLine("ello", "", true);
       }
       setStatusLine(language === "am" ? "ደዋዩ እያወራ ነው" : "Caller speaking");
     }
 
-    const parts = message.serverContent?.modelTurn?.parts ?? [];
-    for (const part of parts) {
-      // Only play audio — ignore any stray text the model might emit.
-      if (part.inlineData?.data && part.inlineData.mimeType?.includes("audio")) {
-        playerRef.current?.enqueueBase64Pcm(part.inlineData.data);
-        setStatusLine(language === "am" ? "ኤሎ እያወራ ነው" : "Ello speaking");
-        setLevel((value) => Math.min(1, value * 0.6 + 0.4));
-      } else if (part.inlineData?.data && !part.inlineData.mimeType) {
-        // Live often omits mimeType on PCM chunks.
-        playerRef.current?.enqueueBase64Pcm(part.inlineData.data);
-        setStatusLine(language === "am" ? "ኤሎ እያወራ ነው" : "Ello speaking");
-        setLevel((value) => Math.min(1, value * 0.6 + 0.4));
+    if (message.type === "transcript") {
+      const role = message.role === "assistant" ? "ello" : "caller";
+      if (message.interim && message.text) {
+        replaceLiveLine(role, message.text);
+        setStatusLine(
+          role === "caller"
+            ? language === "am"
+              ? "ደዋዩ እያወራ ነው"
+              : "Caller speaking"
+            : language === "am"
+              ? "ኤሎ እያወራ ነው"
+              : "Ello speaking",
+        );
+        return;
       }
+      upsertTranscriptLine(role, message.text ?? "", Boolean(message.finished));
     }
 
-    // Interim = speculative full hypothesis — replace the live caller bubble.
-    const interim = message.serverContent?.interimInputTranscription;
-    if (interim?.text) {
-      replaceLiveLine("caller", interim.text);
-      setStatusLine(language === "am" ? "ደዋዩ እያወራ ነው" : "Caller speaking");
-      setLevel((value) => Math.min(1, value * 0.5 + 0.35));
+    if (message.type === "error") {
+      setError(message.message ?? "The live audio line dropped.");
+      setCallState("error");
+      setStatusLine("Call failed");
     }
 
-    // Finalized input segments — merge deltas; close bubble on finished.
-    const input = message.serverContent?.inputTranscription;
-    if (input?.text || input?.finished) {
-      upsertTranscriptLine("caller", input.text ?? "", Boolean(input.finished));
-      setStatusLine(language === "am" ? "ደዋዩ እያወራ ነው" : "Caller speaking");
-      setLevel((value) => Math.min(1, value * 0.5 + 0.35));
-    }
-
-    const output = message.serverContent?.outputTranscription;
-    if (output?.text || output?.finished) {
-      upsertTranscriptLine("ello", output.text ?? "", Boolean(output.finished));
-      setStatusLine(language === "am" ? "ኤሎ እያወራ ነው" : "Ello speaking");
-    }
-
-    if (message.serverContent?.turnComplete) {
-      finalizeOpenLines();
-      setStatusLine(language === "am" ? "እያዳመጥኩ ነው" : "Listening");
-      setLevel(0.12);
-
-      if (pendingHangUpRef.current) {
-        pendingHangUpRef.current = false;
-        if (hangUpTimerRef.current) {
-          window.clearTimeout(hangUpTimerRef.current);
-          hangUpTimerRef.current = null;
-        }
-        // Let the last audio packets drain briefly before closing.
-        window.setTimeout(() => {
-          void hangUp(true, "INFO");
-        }, 900);
+    if (message.type === "ended") {
+      if (!intentionalCloseRef.current) {
+        setCallState((current) =>
+          current === "error" ? current : "ended",
+        );
+        setStatusLine(language === "am" ? "ጥሪው ተቋረጠ" : "Call ended");
       }
+      void hangUp(false);
     }
   }
 
   async function answerCall() {
     const generation = ++sessionGenRef.current;
     intentionalCloseRef.current = false;
-    setupDoneRef.current = false;
-    pendingHangUpRef.current = false;
-    if (hangUpTimerRef.current) {
-      window.clearTimeout(hangUpTimerRef.current);
-      hangUpTimerRef.current = null;
-    }
     setError(null);
     setCallState("connecting");
     setStatusLine(
@@ -384,132 +247,89 @@ export function VoiceCall() {
     setSeconds(0);
     callerLineIdRef.current = null;
     elloLineIdRef.current = null;
-    persistedLineIdsRef.current = new Set();
     sendAudioRef.current = null;
 
     try {
-      const callRes = await fetch("/api/calls", {
+      const sessionRes = await fetch("/api/voice/session", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ language }),
       });
-      const callPayload = (await callRes.json()) as {
+      const sessionPayload = (await sessionRes.json()) as {
         callId?: string;
+        wsUrl?: string;
         error?: string;
       };
-      if (!callRes.ok || !callPayload.callId) {
-        throw new Error(callPayload.error ?? "Could not open a call record");
+      if (!sessionRes.ok || !sessionPayload.callId || !sessionPayload.wsUrl) {
+        throw new Error(sessionPayload.error ?? "Could not open a live line");
       }
-      callIdRef.current = callPayload.callId;
+      if (generation !== sessionGenRef.current) return;
+      callIdRef.current = sessionPayload.callId;
 
       const player = new PcmPlayer();
       await player.resume();
       if (generation !== sessionGenRef.current) return;
       playerRef.current = player;
 
-      const tokenRes = await fetch("/api/live/token", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ language }),
-      });
-      const tokenPayload = (await tokenRes.json()) as {
-        token?: string;
-        model?: string;
-        error?: string;
-      };
-      if (!tokenRes.ok || !tokenPayload.token || !tokenPayload.model) {
-        throw new Error(tokenPayload.error ?? "Could not open a live line");
-      }
+      await new Promise<void>((resolve, reject) => {
+        const socket = new WebSocket(sessionPayload.wsUrl!);
+        socketRef.current = socket;
 
-      const ai = new GoogleGenAI({
-        apiKey: tokenPayload.token,
-        httpOptions: { apiVersion: "v1alpha" },
-      });
+        socket.addEventListener("open", () => {
+          if (generation !== sessionGenRef.current) {
+            socket.close();
+            reject(new Error("Superseded"));
+            return;
+          }
+          sendAudioRef.current = (base64) => {
+            if (socket.readyState === WebSocket.OPEN) {
+              socket.send(JSON.stringify({ type: "audio", data: base64 }));
+            }
+          };
+          resolve();
+        });
 
-      // Locked ephemeral token already has prompt/voice/tools.
-      // Passing extra client config here was closing the socket (code 1000).
-      // Buffer early messages: Live can fire onmessage before connect() resolves,
-      // which would hit the TDZ on `const session = await ...`.
-      const pendingMessages: LiveServerMessage[] = [];
-      let activeSession: Session | null = null;
-
-      const session = await ai.live.connect({
-        model: tokenPayload.model,
-        callbacks: {
-          onopen: () => {
-            if (generation === sessionGenRef.current) {
-              setStatusLine("Line open");
-            }
-          },
-          onmessage: (message) => {
-            if (!activeSession) {
-              pendingMessages.push(message);
-              return;
-            }
-            handleLiveMessage(activeSession, message, generation);
-          },
-          onerror: (event) => {
-            console.error("Live session error:", event);
-            if (
-              generation === sessionGenRef.current &&
-              !intentionalCloseRef.current
-            ) {
-              setError("The live audio line dropped.");
-              setCallState("error");
-              setStatusLine("Call failed");
-            }
-          },
-          onclose: (event) => {
-            console.warn("Live session closed:", event.code, event.reason);
-            if (generation !== sessionGenRef.current) return;
-            if (intentionalCloseRef.current) {
-              setStatusLine(language === "am" ? "ጥሪው ተቋረጠ" : "Call ended");
-              return;
-            }
-            setStatusLine("Line closed");
-            setCallState((current) =>
-              current === "connecting" || current === "live" ? "error" : current,
+        socket.addEventListener("message", (event) => {
+          try {
+            handleGatewayMessage(
+              JSON.parse(String(event.data)) as GatewayMessage,
+              generation,
             );
-            setError(
-              event.reason
-                ? `Line closed: ${event.reason}`
-                : "The live session closed unexpectedly. Try Answer call again.",
-            );
-            sendAudioRef.current = null;
-          },
+          } catch {
+            // ignore malformed frames
+          }
+        });
+
+        socket.addEventListener("error", () => {
+          if (generation !== sessionGenRef.current) return;
+          reject(new Error("Could not reach the voice gateway"));
+        });
+
+        socket.addEventListener("close", () => {
+          if (generation !== sessionGenRef.current) return;
+          if (intentionalCloseRef.current) return;
+          setCallState((current) =>
+            current === "connecting" || current === "live" ? "error" : current,
+          );
+          setError((current) => current ?? "The live session closed unexpectedly.");
+          sendAudioRef.current = null;
+        });
+      });
+
+      const mic = await startMicStreamer(
+        (base64) => {
+          sendAudioRef.current?.(base64);
         },
-      });
-
-      if (generation !== sessionGenRef.current) {
-        session.close();
-        return;
-      }
-
-      activeSession = session;
-      sessionRef.current = session;
-      for (const message of pendingMessages) {
-        handleLiveMessage(session, message, generation);
-      }
-      pendingMessages.length = 0;
-
-      const mic = await startMicStreamer((base64) => {
-        sendAudioRef.current?.(base64);
-      });
+        (rms) => {
+          setLevel((value) => Math.min(1, value * 0.55 + rms * 3.2));
+        },
+      );
       if (generation !== sessionGenRef.current) {
         mic.stop();
-        session.close();
+        socketRef.current?.close();
         return;
       }
       micRef.current = mic;
-      sendAudioRef.current = (base64) => {
-        session.sendRealtimeInput({
-          audio: {
-            data: base64,
-            mimeType: "audio/pcm;rate=16000",
-          },
-        });
-      };
-
       setCallState("live");
       setStatusLine(language === "am" ? "እያዳመጥኩ ነው" : "Listening");
     } catch (err) {
@@ -525,14 +345,6 @@ export function VoiceCall() {
   async function hangUp(markEnded = true, outcome: HangUpOutcome = "ABANDONED") {
     intentionalCloseRef.current = true;
     sessionGenRef.current += 1;
-    setupDoneRef.current = false;
-    pendingHangUpRef.current = false;
-    if (hangUpTimerRef.current) {
-      window.clearTimeout(hangUpTimerRef.current);
-      hangUpTimerRef.current = null;
-    }
-
-    finalizeOpenLines();
 
     if (timerRef.current) {
       window.clearInterval(timerRef.current);
@@ -543,12 +355,12 @@ export function VoiceCall() {
     micRef.current = null;
     sendAudioRef.current = null;
 
-    try {
-      sessionRef.current?.close();
-    } catch {
-      // already closed
+    const socket = socketRef.current;
+    socketRef.current = null;
+    if (socket && socket.readyState === WebSocket.OPEN) {
+      socket.send(JSON.stringify({ type: "hangup", outcome }));
+      socket.close();
     }
-    sessionRef.current = null;
 
     await playerRef.current?.close();
     playerRef.current = null;
@@ -583,50 +395,76 @@ export function VoiceCall() {
 
   return (
     <section className="call-shell">
-      <header className="call-top">
-        <div>
-          <p className="call-kicker">AutoCare Motors · Service desk</p>
-          <h1>Ello</h1>
-        </div>
+      <aside className="call-board">
+        <p className="call-kicker">{businessName}</p>
+        <h1>Line</h1>
         <div className="call-meta">
-          <div className="lang-toggle" role="group" aria-label="Call language">
-            <button
-              type="button"
-              className={language === "en" ? "lang-active" : ""}
-              disabled={isLive || isConnecting}
-              onClick={() => setLanguage("en")}
-            >
-              EN
-            </button>
-            <button
-              type="button"
-              className={language === "am" ? "lang-active" : ""}
-              disabled={isLive || isConnecting}
-              onClick={() => setLanguage("am")}
-            >
-              አማ
-            </button>
-          </div>
           <span className={`pill ${isLive ? "pill-live" : ""}`}>
-            {isLive ? "LIVE LINE" : callState.toUpperCase()}
+            {isLive
+              ? "Live"
+              : callState === "idle"
+                ? "Ready"
+                : callState === "connecting"
+                  ? "Connecting"
+                  : callState === "ended"
+                    ? "Ended"
+                    : callState === "error"
+                      ? "Error"
+                      : callState}
           </span>
           <span className="timer">{formatDuration(seconds)}</span>
         </div>
-      </header>
-
-      <div className="call-stage">
         <div
-          className={`orb ${isLive ? "orb-live" : ""} ${isConnecting ? "orb-connecting" : ""}`}
+          className="level-track"
           style={{ ["--level" as string]: level }}
           aria-hidden
-        />
+        >
+          <div className="level-fill" />
+        </div>
         <p className="status">{statusLine}</p>
         <p className="hint">
           {language === "am"
             ? "ቀጣይ የስልክ ጥሪ — ይናገሩ፣ ቢቆርጡም ይቻላል። ቦታ ማስያዝ ወደ ዳታቤዝ ይቀመጣል።"
-            : "Live phone-style call — speak naturally, interrupt anytime. Bookings still write to the database."}
+            : "Speak as a caller. Bookings and messages write to this business."}
         </p>
-      </div>
+        <div className="lang-toggle" role="group" aria-label="Call language">
+          <button
+            type="button"
+            className={language === "en" ? "lang-active" : ""}
+            disabled={isLive || isConnecting}
+            onClick={() => setLanguage("en")}
+          >
+            EN
+          </button>
+          <button
+            type="button"
+            className={language === "am" ? "lang-active" : ""}
+            disabled={isLive || isConnecting}
+            onClick={() => setLanguage("am")}
+          >
+            አማ
+          </button>
+        </div>
+        {error ? <p className="error">{error}</p> : null}
+        <div className="controls">
+          {callState === "idle" ||
+          callState === "ended" ||
+          callState === "error" ? (
+            <button type="button" className="answer" onClick={() => void answerCall()}>
+              {language === "am" ? "ጥሪ መልስ" : "Answer call"}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="hangup"
+              onClick={() => void hangUp(true, "ABANDONED")}
+              disabled={isConnecting}
+            >
+              {language === "am" ? "ዝጋ" : "Hang up"}
+            </button>
+          )}
+        </div>
+      </aside>
 
       <div
         className="transcript"
@@ -637,7 +475,7 @@ export function VoiceCall() {
           <p className="transcript-empty">
             {language === "am"
               ? "የጥሪ ጽሁፍ እዚህ ይታያል።"
-              : "Caller and Ello lines appear as each turn streams in."}
+              : "Transcript appears here as the call proceeds."}
           </p>
         ) : (
           transcript.map((line) => (
@@ -657,27 +495,6 @@ export function VoiceCall() {
           ))
         )}
         <div ref={transcriptEndRef} aria-hidden />
-      </div>
-
-      {error ? <p className="error">{error}</p> : null}
-
-      <div className="controls">
-        {callState === "idle" ||
-        callState === "ended" ||
-        callState === "error" ? (
-          <button type="button" className="answer" onClick={() => void answerCall()}>
-            {language === "am" ? "ጥሪ መልስ" : "Answer call"}
-          </button>
-        ) : (
-          <button
-            type="button"
-            className="hangup"
-            onClick={() => void hangUp(true, "ABANDONED")}
-            disabled={isConnecting}
-          >
-            {language === "am" ? "ዝጋ" : "Hang up"}
-          </button>
-        )}
       </div>
     </section>
   );

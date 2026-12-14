@@ -1,18 +1,26 @@
 # Architecture — Ello
 
-> The technical shape of the system: *how* we build what `PRD.md` (v0.2) describes.
+> The technical shape of the system: *how* we build what `PRD.md` (v0.3) describes.
 > Brownfield: the current architecture is summarised first, then the target.
 > **Status:** APPROVED (2026-12-09). ADR-0002, 0003 and 0005 accepted by the owner;
 > ADR-0001 and 0008 remain *proposed* (low-risk, revisit at Parts 1 and 10).
+> Competitive note 2026-12-09: Wozena wraps Retell. That does **not** reopen
+> ADR-0002. Later outbound/SMS (Texta) is post-v1 — see `COMPETITIVE_RESEARCH.md`.
+> **2026-12-11:** superseded in part. Retell is the voice engine (ADR-0009) and
+> outbound campaigns are pulled forward (PRD v0.4, plan Parts R and C). The
+> gateway sections below describe the current code, which Part R replaces.
 
 ## Current architecture (summary)
 
-See `REPOSITORY_OVERVIEW.md` for evidence. In short: one Next.js 16 app. The browser
-streams microphone audio straight to Gemini Live using an ephemeral token minted by
-`/api/live/token`. The browser relays model tool calls to an **unauthenticated**
-`/api/tools/execute`, which runs dealership-specific booking logic against Postgres
-(Prisma 7). One hard-coded tenant (`autocare-motors`), no auth, no phone network, no
-tests. Slot maths uses the server's local timezone.
+See `REPOSITORY_OVERVIEW.md` for the pre-rebuild demo. As of Part 5: `apps/web`
+(Next.js 16, Better Auth) mints a short-lived signed call token; the browser streams
+PCM to `apps/voice` over `/call`. Telnyx (or the local fake adapter) posts a signed
+inbound webhook; the web app routes number → LIVE business and answers with a
+bidirectional μ-law stream to `apps/voice` `/telephony`. The gateway opens Gemini
+Live server-side, transcodes phone μ-law 8 kHz ↔ PCM16 16 kHz, runs tools
+in-process under `TenantContext`, meters `TELEPHONY_SECONDS`, and drains on
+SIGTERM. `/api/live/token` and `/api/tools/execute` are gone. Number-purchase UI
+is Part 6. Live PSTN is blocked on a funded Telnyx account.
 
 What we keep: Next.js/React/TypeScript, Postgres + Prisma, `@google/genai`, the
 grounded-answer prompt rules, the `{ ok, ... }` tool result shape, and the "never
@@ -280,7 +288,9 @@ tracked as a launch gate.
 - Monorepo with two deployables (web + voice) instead of one app with a custom
   server → `decisions/ADR-0001-repo-structure.md`
 - Own voice gateway on raw media streams instead of a managed voice-agent platform →
-  `decisions/ADR-0002-voice-runtime.md` *(accepted)*
+  `decisions/ADR-0002-voice-runtime.md` *(accepted)*. Wozena’s production app is a
+  Retell wrap (in-app `retellModel`, “purchase through Retell”, platform-managed
+  voice-engine key). Ello does not follow that path for v1.
 - Telnyx first behind a telephony adapter, Twilio as fallback →
   `decisions/ADR-0003-telephony-provider.md` *(accepted)*
 - Provider-agnostic realtime AI interface; Gemini Live first →
@@ -314,8 +324,11 @@ tracked as a launch gate.
 - Demo debt to retire: unauthenticated write routes, browser-held AI sessions, local
   timezone maths, migrate+seed inside `build`, stock README, unused turn-based routes
   (removal assumed — PRD open question).
+- Later (not v1): outbound dialer, contact/DNC store, campaign engine, automations,
+  and SMS via **Texta**. Do not add those tables in Part 2 “just in case”; add them
+  when L1–L3 are authorized.
 
 ## Related documents
 
-`PRD.md` · `REPOSITORY_OVERVIEW.md` · `IMPLEMENTATION_PLAN.md` · `.aies/decisions/` ·
-`.aies/features/`
+`PRD.md` · `REPOSITORY_OVERVIEW.md` · `IMPLEMENTATION_PLAN.md` ·
+`COMPETITIVE_RESEARCH.md` · `.aies/decisions/` · `.aies/features/`

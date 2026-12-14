@@ -15,12 +15,13 @@ messages so no caller is lost.
 - Bookings → diary (see booking-system B10).
 
 ## Acceptance criteria *(required)*
-- [ ] **D1** Dashboard pages require authentication and show only the active
+- [x] **D1** Dashboard pages require authentication and show only the active
   business's data (cross-tenant tests).
 - [ ] **D2** Call list paginates (50/page) and filters by date range, outcome, and
   caller phone; loads under 1 s for 10k calls per business.
 - [ ] **D3** Call detail shows summary, ordered transcript, tool calls/results in
-  plain language, outcome, duration, agent version and linked records.
+  plain language, structured fields (outcome, caller name, follow-up action),
+  duration, agent version and linked records.
 - [ ] **D4** A post-call summary (≤ 3 sentences) is generated within 2 minutes after
   each call ends.
 - [ ] **D5** Each new `FollowUp` sends an email to owner/admins (and opted-in staff)

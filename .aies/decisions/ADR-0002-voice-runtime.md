@@ -1,6 +1,7 @@
 # ADR-0002: Own voice gateway on telephony media streams
 
-- **Status:** accepted (owner, 2026-12-09)
+- **Status:** superseded by ADR-0009 for production calls (2026-12-11). The
+  gateway stays in the repo as a later cost-down option.
 - **Date:** 2026-12-09
 
 ## Context

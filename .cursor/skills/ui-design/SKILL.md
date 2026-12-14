@@ -7,6 +7,11 @@ description: Produce intentional, polished, product-appropriate interfaces and a
 
 Create intentional, polished, product-appropriate interfaces. Avoid generic AI output.
 
+## Project design system
+If the project has `.aies/DESIGN_GUIDE.md`, read it first. It overrides the
+generic guidance below: use its tokens, components, icon, motion and copy rules,
+and update it when a new pattern is introduced.
+
 ## Principles
 - Design for the product and its users; every layout and hierarchy choice has a reason.
 - Establish and reuse a consistent system: spacing scale, type scale, color roles, and
@@ -23,7 +28,8 @@ Create intentional, polished, product-appropriate interfaces. Avoid generic AI o
 - Decorative elements with no product purpose.
 
 ## Steps
-1. Identify the product's tone, the primary user tasks, and the existing design system.
+1. Identify the product's tone, the primary user tasks, and the existing design system
+   (`.aies/DESIGN_GUIDE.md` when present).
 2. Define or confirm the layout structure and visual hierarchy for the screen.
 3. Build using existing tokens/components; keep spacing and type consistent.
 4. Implement all states (default / empty / loading / error / success).

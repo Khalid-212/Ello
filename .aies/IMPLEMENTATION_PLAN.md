@@ -3,7 +3,71 @@
 > Feature-based, incremental plan. Implement **only the currently authorized part**.
 > Detailed acceptance criteria live in `.aies/features/*.md`; parts reference them.
 > **Status:** APPROVED by the owner (2026-12-09), with ADR-0002, 0003 and 0005
-> accepted. Part 1 completed 2026-12-09. **No further part is authorized.**
+> accepted. Parts 1–5 completed 2026-12-10 (M1 live PSTN still owner-blocked).
+> **No further part is authorized.**
+> **v0.3 note (2026-12-09):** Wozena trial recorded in `COMPETITIVE_RESEARCH.md`.
+> Parts 1–10 are unchanged in scope. UX details added to Parts 6–7. A later
+> horizon (outbound + Texta SMS) is listed after Part 10 and is **not** authorized.
+> **v0.4 (2026-12-11) — re-sequenced by the owner:** Retell is the voice engine
+> (ADR-0009) and outbound campaigns are the next major work. New **Part R** and
+> **Part C** come before Part 6. L1 and L2 are folded into Part C. Part 9 (second
+> AI provider) is dropped; Retell covers model choice. Part 5's spike and the
+> own-gateway follow-ups are superseded. **Part R is authorized and in progress
+> (2026-12-11); Part C authorized and in progress (2026-12-14).**
+
+### Part R — Retell voice engine  `[~]`  · M
+- **Status 2026-12-11:** code built and unit-tested against a fake Retell; not yet
+  run against the real Retell API (waiting for the owner's API key and a public
+  tunnel). Built: `packages/core/src/retell.ts` (agent/LLM sync with a config
+  hash, Gemini→JSON-Schema tool conversion, Retell `end_call`, signed tenant
+  resolution by `agent_id`, transcript/outcome/usage webhooks, web calls);
+  routes `/api/retell/{web-call,tools,webhook,calls/[id]}`; `RetellCall` on the
+  Line page (English; Amharic falls back to the gateway); `Business.retell*`
+  columns and `UsageKind.VOICE_AGENT_SECONDS`. Phone numbers: bought through
+  Retell instead of Telnyx SIP (ADR-0009 amendment). Rate limiting on the tool
+  endpoint is not built yet.
+- **Outcome:** inbound and browser test calls run on Retell instead of the own
+  gateway, with the same business config, tools, records and dashboard.
+- **Dependencies:** Parts 1–5; Retell account + API key and funded Telnyx (owner)
+- **Work:** voice-engine adapter in `packages/core`; create/update a Retell agent
+  from `AgentConfig`; tool endpoints as Retell custom functions (signature
+  verification, rate limits, `TenantContext`); `call_started`/`call_ended`/
+  `call_analyzed` webhooks → `Call`, `CallEvent`, usage; Telnyx ↔ Retell SIP for
+  inbound; Retell web call for the Line page; `apps/voice` kept but not deployed.
+- **Acceptance criteria:** existing V1–V6 and T1–T7 behaviour holds on Retell;
+  unsigned or replayed webhooks rejected; a real inbound call books an appointment.
+- **Verification:** unit tests for signature checks and webhook mapping; scripted
+  tool tests; manual real calls from 2+ carriers.
+- **Risks:** tools become public endpoints; transcripts with a third party (DPA).
+
+### Part C — Contacts, consent & outbound campaigns  `[~]`  · L
+- **Outcome:** a business imports contacts from a Texta CSV, filters a segment,
+  writes an offer, and runs an AI calling campaign with outcomes on the desk and an
+  outcomes/opt-out CSV for Texta.
+- **Dependencies:** Part R; TCPA legal review before any live campaign (owner)
+- **Texta CSV:** Texta is a separate product; the owner exports CSVs from Texta
+  and imports them into Ello. Part C starts by defining the import format
+  (columns, phone normalisation, consent fields). Most Texta contacts have only a
+  phone number, so `name` is optional; Texta loyalty forms may add names later.
+  First target business: a kids' hair salon (answering + booking, then offers).
+- **Work:** Contact, ConsentRecord, DncEntry, Campaign, CampaignContact models;
+  CSV import with validation and consent columns; segment filters; campaign wizard
+  (offer, script, from-number, schedule, retries, concurrency); compliance gate per
+  dial (consent, DNC, local calling hours, opt-outs); Retell batch/outbound calls
+  with per-contact variables; voicemail handling; in-call opt-out tool; outcome
+  export CSV.
+- **Done so far (2026-12-14):** Prisma models; Texta CSV format
+  (`.aies/features/texta-csv-import.md`); parse/import + compliance gate
+  (`canPlaceOutboundCall`); Contacts page with CSV import UI. **Not done:**
+  campaign wizard, live Retell outbound dials, outcome export, in-call opt-out.
+- **Acceptance criteria:** no call is placed to a contact without stored consent,
+  on a DNC list, or outside 8am–9pm local; an opt-out on a call blocks all future
+  calls and appears in the export; outcomes recorded for every attempt.
+- **Verification:** unit tests for the compliance gate (time zones, DST, DNC,
+  consent); integration test with a fake Retell; Playwright campaign wizard.
+- **Risks:** **TCPA exposure** — high risk; first live campaign needs explicit
+  owner approval after legal review. Caller-ID spam labelling at volume. Live
+  dialing remains gated until that approval.
 
 ## Approach *(required)*
 
@@ -59,28 +123,34 @@ Size guide: S ≈ 1–3 days · M ≈ 3–7 days · L ≈ 1–2 weeks (one devel
 - **Risks:** large file moves can break imports/paths (mitigation: moves only, no
   logic changes, tests first). Medium risk; reversible via git.
 
-### Part 2 — Multi-tenant data model & generic booking engine  `[ ]`  · L
+### Part 2 — Multi-tenant data model & generic booking engine  `[x]`  · L
 - **Outcome:** the database and `core` model any business. A booking engine with
   configurable fields, capacity, and timezone-correct availability. Tenant-scoped data
   layer. US sample business seed.
 - **Included features:** booking-system (engine), business-onboarding (data only)
   — `.aies/features/booking-system.md`, `.aies/features/business-onboarding.md`
 - **Dependencies:** Part 1
-- **Work:** new schema per `ARCHITECTURE.md` (Business, AgentConfig, OpeningHour,
+- **Work:** new schema per `ARCHITECTURE.md` (Business, AgentConfig including a
+  first-line greeting field separate from the system prompt, OpeningHour,
   ClosureDate, Service, BookingFieldDefinition, Customer, Appointment, PhoneNumber,
-  Call, CallEvent, FollowUp, UsageRecord, AuditLog); `TenantContext` data layer;
-  `core/time`; availability + atomic booking; demo tools/prompt rewired to the generic
-  model for the seeded business.
+  Call with structured outcome fields, CallEvent, FollowUp, UsageRecord, AuditLog);
+  `TenantContext` data layer; `core/time`; availability + atomic booking; demo
+  tools/prompt rewired to the generic model for the seeded business. Do **not** add
+  campaign/contact-CRM/DNC tables in this part.
 - **Acceptance criteria:** booking-system criteria B1–B8; isolation criterion O5.
 - **Verification:**
-  - [ ] Unit tests: availability incl. DST transitions, closures, lead time, capacity.
-  - [ ] Integration tests: concurrent bookings for the last slot → exactly one wins;
-    cross-tenant reads/writes rejected.
-  - [ ] Demo browser call books against the new model.
-- **Risks:** **resetting the dev database is destructive → explicit approval required
-  before running it.** Schema design is hard to change later (review before migrate).
+  - [x] Unit tests: availability incl. DST transitions, closures, lead time, capacity
+    (31 Vitest tests in `packages/core`, 2026-12-09).
+  - [x] Integration tests: concurrent last-slot → one `ok` and one `SLOT_TAKEN`;
+    cross-tenant reads/writes rejected (O5).
+  - [x] Demo tool path books against the new model (`POST /api/tools/execute` →
+    dashboard shows Maya Chen / ZP262 in America/Chicago). A full spoken Gemini
+    Live booking was not completed in the automated browser.
+- **Risks:** **resetting the owner's localhost:5432/ello database was not done**
+  (still the old Dealership schema). Docker 5439 (`ello` + `ello_test`) was migrated.
+  Schema design is hard to change later.
 
-### Part 3 — Authentication, teams & tenant-scoped dashboard  `[ ]`  · M
+### Part 3 — Authentication, teams & tenant-scoped dashboard  `[x]`  · M
 - **Outcome:** users sign up, verify email, create/join a business, invite staff.
   The existing dashboard becomes authenticated and shows only the active business's
   calls and bookings. Demo's open write endpoints are closed.
@@ -90,12 +160,14 @@ Size guide: S ≈ 1–3 days · M ≈ 3–7 days · L ≈ 1–2 weeks (one devel
 - **Dependencies:** Part 2; ADR-0005 approved
 - **Acceptance criteria:** onboarding O1–O5; dashboard D1.
 - **Verification:**
-  - [ ] Integration tests for role checks on every server action/route.
-  - [ ] Playwright: sign up → verify → create business → invite → staff login.
-  - [ ] Security checklist (auth/authorization sections) completed.
+  - [x] Integration tests for role checks on every server action/route.
+  - [x] Playwright: sign up → verify → create business → invite → staff login.
+  - [x] Security checklist (auth/authorization sections) completed.
 - **Risks:** session handling under Cache Components (follow the Next 16 auth guide).
+  Authenticated pages use `export const instant = false` / request-time session reads.
+  Auth migration applied to Docker 5439 only; localhost:5432/ello was not migrated.
 
-### Part 4 — Voice gateway & config-driven agent (browser test calls)  `[ ]`  · L
+### Part 4 — Voice gateway & config-driven agent (browser test calls)  `[x]`  · L
 - **Outcome:** `apps/voice` runs AI sessions server-side. The agent's prompt and tools
   are generated from the business's config. Tools run in-process under tenant context.
   Every event is persisted. Logged-in members can place a browser test call. The
@@ -107,18 +179,20 @@ Size guide: S ≈ 1–3 days · M ≈ 3–7 days · L ≈ 1–2 weeks (one devel
 - **Acceptance criteria:** ai-voice-agent V1–V6 (V3 browser part only); agent-tools
   T1–T7.
 - **Verification:**
-  - [ ] Unit tests: prompt/tool builder per config; tool input validation; outcome
+  - [x] Unit tests: prompt/tool builder per config; tool input validation; outcome
     rules (BOOKED never downgraded).
-  - [ ] Integration test with a fake provider adapter driving a scripted call
+  - [x] Integration test with a fake provider adapter driving a scripted call
     (books, takes a message, ends).
   - [ ] Manual browser test call against Gemini Live; latency noted.
 - **Risks:** moving audio server-side adds a hop (measure); Gemini Live session
   limits and reconnection.
 
-### Part 5 — Telephony: real US numbers & forwarded calls  `[ ]`  · L
+### Part 5 — Telephony: real US numbers & forwarded calls  `[x]`  · L
 - **Outcome:** a seeded business has a real US number; calls (direct or forwarded)
   are answered by its agent, with fallback on failure and usage metered.
-  **Milestone M1.**
+  **Milestone M1.** *Software path shipped 2026-12-10 (fake adapter + Telnyx
+  adapter, webhook, routing, codec, drain, metering). M1 live PSTN, Telnyx
+  account, number purchase, and staging deploy remain owner-blocked.*
 - **Included features:** telephony — `.aies/features/telephony.md`
 - **Dependencies:** Part 4; ADR-0002 and ADR-0003 approved; provider account (owner)
 - **Work:** **starts with a 1–2 day spike**: one number, media stream → gateway →
@@ -127,8 +201,9 @@ Size guide: S ≈ 1–3 days · M ≈ 3–7 days · L ≈ 1–2 weeks (one devel
   adapter, webhook verification, routing, μ-law transcoding, fallback, usage,
   staging deploy of web + voice.
 - **Acceptance criteria:** telephony P1–P8; ai-voice-agent V3 (phone).
+  P9 is Part 6. P1/P4/P7 on a real carrier are unverified until Telnyx is funded.
 - **Verification:**
-  - [ ] Unit tests: webhook signature verification, codec round-trip, routing.
+  - [x] Unit tests: webhook signature verification, codec round-trip, routing.
   - [ ] Manual calls from 2+ US carriers, direct and forwarded; latency recorded.
   - [ ] Kill the AI mid-call → fallback message + follow-up created.
 - **Risks:** buying numbers costs money (small; owner approves the account);
@@ -137,7 +212,11 @@ Size guide: S ≈ 1–3 days · M ≈ 3–7 days · L ≈ 1–2 weeks (one devel
 ### Part 6 — Self-serve onboarding & business settings  `[ ]`  · L
 - **Outcome:** a new business completes a guided setup (details, hours, services,
   booking fields, agent persona) and gets a number or forwarding instructions. It then
-  places a test call and goes live, with no operator help.
+  places a test call and goes live, with no operator help. A persistent setup
+  checklist (configure agent → test call → number → go live) stays visible until
+  done. First-line greeting is its own field. Optional vertical presets
+  (receptionist / salon / mechanic / dealership) seed the generic engine — they
+  are not separate products.
 - **Included features:** business-onboarding (wizard), booking-system (config UI),
   telephony (number purchase UI), ai-voice-agent (persona UI)
 - **Dependencies:** Parts 3–5
@@ -152,7 +231,9 @@ Size guide: S ≈ 1–3 days · M ≈ 3–7 days · L ≈ 1–2 weeks (one devel
 ### Part 7 — Dashboard operations, follow-ups & notifications  `[ ]`  · M
 - **Outcome:** staff can work the phone line daily: call list/filter/detail with
   transcript and actions, booking management (reschedule/cancel/block time),
-  follow-up queue, email notifications, post-call summaries. **Milestone M2.**
+  follow-up queue, email notifications, post-call summaries, and structured
+  post-call fields (outcome, caller name, follow-up action) extracted or
+  staff-editable. **Milestone M2.**
 - **Included features:** business-dashboard, booking-system (staff actions)
 - **Dependencies:** Parts 3–6
 - **Acceptance criteria:** dashboard D2–D8; booking-system B10.
@@ -213,6 +294,31 @@ Size guide: S ≈ 1–3 days · M ≈ 3–7 days · L ≈ 1–2 weeks (one devel
 
 ---
 
+## Later horizon — after M3 (not authorized)
+
+Do **not** start these with Parts 1–10. They exist so outbound/SMS does not leak
+into v1. Full specs when the owner authorizes a later plan pass.
+Evidence and UX: `COMPETITIVE_RESEARCH.md`. SMS carrier: **Texta**. Scale named
+by the owner: ~100k numbers, 20–30 businesses.
+
+### L1 — Contacts, DNC & structured call outcomes  `[ ]`
+Contact directory, stages, DNC list, custom fields, CSV import. TCPA/DNC
+compliance review before any outbound. Call PCA-style fields may already exist
+from Part 7; this part attaches them to contacts.
+
+### L2 — Outbound campaigns & automations  `[ ]`
+Campaign wizard (agent + from-number + contact list + retries + concurrency).
+Event rules (disposition/tag/call-completed → tag, campaign enroll, follow-up
+call). Live transfer (deferred from v1). Optional visual flow builder is **not**
+required; Ello can stay prompt + tools unless a later decision says otherwise.
+
+### L3 — SMS via Texta  `[ ]`
+Booking confirmations/reminders and in-call SMS using Texta’s existing number
+inventory, not a new A2P stack from scratch. A2P 10DLC / Texta account
+constraints still apply. Do not build Wozena’s SMS node independently of Texta.
+
+---
+
 ## Cross-cutting verification *(applies to every part)*
 - [ ] Lint, typecheck, tests and build pass in CI
 - [ ] New server inputs validated with zod; tenant context required for data access
@@ -222,14 +328,18 @@ Size guide: S ≈ 1–3 days · M ≈ 3–7 days · L ≈ 1–2 weeks (one devel
 
 ## Open questions & plan-level risks *(optional)*
 - [x] ADR-0002 own voice gateway — accepted 2026-12-09.
-- [x] ADR-0003 Telnyx first — accepted 2026-12-09; owner creates the account before Part 5.
+- [x] ADR-0003 Telnyx first — accepted 2026-12-09; owner still needs to create
+  and fund the account before M1 live calls.
 - [x] ADR-0005 Better Auth — accepted 2026-12-09.
 - [ ] PRD open items (Spanish, recording, SMS timing, pilot systems, old routes, demo
   data) — defaults in PRD apply unless changed; none block Part 1.
 - Risk: real-phone experience is worse than the browser demo — mitigation: Part 5
   spike, with the ADR-0002 fallback.
 - Risk: scope creep before M1 — mitigation: no new features until a real call works.
+- Risk: copying Wozena’s outbound/CRM into v1 — mitigation: later horizon is
+  listed and unauthorized; Parts 1–10 stay inbound receptionist.
 
 ## Related documents
-`PRD.md` · `ARCHITECTURE.md` · `.aies/features/` · `.aies/decisions/` ·
-`PROJECT_STATUS.md` · `TESTING_PLAN.md` · `SECURITY_CHECKLIST.md`
+`PRD.md` · `ARCHITECTURE.md` · `COMPETITIVE_RESEARCH.md` · `.aies/features/` ·
+`.aies/decisions/` · `PROJECT_STATUS.md` · `TESTING_PLAN.md` ·
+`SECURITY_CHECKLIST.md`

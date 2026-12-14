@@ -1,0 +1,2 @@
+-- AlterEnum
+ALTER TYPE "UsageKind" ADD VALUE 'VOICE_AGENT_SECONDS';

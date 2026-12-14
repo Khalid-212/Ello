@@ -17,20 +17,23 @@ changed per business without changing anything else.
 - Caller interrupts → agent stops speaking and listens.
 - AI/provider failure → fallback line → message taken → call ends cleanly.
 - Admin edits persona/knowledge → new `AgentConfig` version → used by next call.
+  First-line greeting is edited separately from the system prompt. Optional
+  vertical presets seed prompt sections (role, tone, call flow, guardrails).
 
 ## Acceptance criteria *(required)*
-- [ ] **V1** The system prompt and tool declarations are generated from
+- [x] **V1** The system prompt and tool declarations are generated from
   `AgentConfig` + business data; no business-specific text in code. Snapshot tests
   per config.
-- [ ] **V2** The agent never states a booking/message is done unless the tool returned
+- [x] **V2** The agent never states a booking/message is done unless the tool returned
   `ok: true` (scripted tests with a fake provider; prompt rule retained).
-- [ ] **V3** Works for browser test calls (Part 4) and phone calls (Part 5), with
-  correct audio transcoding for each.
-- [ ] **V4** Caller barge-in stops agent playback within 300 ms of detected speech.
-- [ ] **V5** If no AI audio arrives within 5 s after the caller stops speaking, or the
+- [x] **V3** Works for browser test calls (Part 4) and phone calls (Part 5), with
+  correct audio transcoding for each. *(browser path in Part 4; phone μ-law 8 kHz
+  ↔ PCM16 16 kHz in Part 5, unit-tested; live PSTN not run)*
+- [x] **V4** Caller barge-in stops agent playback within 300 ms of detected speech.
+- [x] **V5** If no AI audio arrives within 5 s after the caller stops speaking, or the
   provider disconnects, the caller hears a fallback line, a `FollowUp` is created, and
   the call ends with outcome `FAILED` (or `MESSAGE_TAKEN` if captured).
-- [ ] **V6** Each call records its `AgentConfig` version, provider and model; every
+- [x] **V6** Each call records its `AgentConfig` version, provider and model; every
   transcript line and tool call is stored as a `CallEvent`.
 - [ ] **V7** A second provider (OpenAI Realtime) passes the same scripted scenarios,
   selectable per business by the platform operator.

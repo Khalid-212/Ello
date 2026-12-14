@@ -12,23 +12,27 @@ the Ello team.
 - **Sign up:** email + password (or Google) → verify email → create business (name,
   timezone auto-detected from address/ZIP).
 - **Wizard (resumable):** 1 Business details & hours → 2 Services → 3 Booking fields
-  (defaults shown) → 4 Agent (name, voice, greeting incl. AI disclosure, FAQ
-  knowledge) → 5 Phone: buy a number by area code *or* "keep my number" with
-  forwarding instructions → 6 Test call in browser → 7 Go live.
+  (defaults shown) → 4 Agent (name, voice, **first-line greeting** incl. AI
+  disclosure, FAQ knowledge; optional vertical preset) → 5 Phone: buy a number by
+  area code *or* "keep my number" with forwarding instructions → 6 Test call in
+  browser → 7 Go live. A persistent checklist (agent → test call → number → live)
+  stays visible until complete (Wozena UX, same scope).
 - **Team:** owner invites by email with a role → invitee accepts → joins business.
 - **Switch business:** a user in several businesses switches the active one.
 
 ## Acceptance criteria *(required)*
-- [ ] **O1** Users can sign up, verify email, log in, log out, and reset a password;
+- [x] **O1** Users can sign up, verify email, log in, log out, and reset a password;
   unverified users cannot create a business.
-- [ ] **O2** Creating a business makes the creator its `owner` and seeds default
+- [x] **O2** Creating a business makes the creator its `owner` and seeds default
   booking fields, hours (Mon–Fri 9–5) and an agent config.
-- [ ] **O3** Owners/admins can invite by email with role `admin` or `staff`; invites
+  *(Built-in name/phone are the default booking fields; custom field defs remain
+  the Part 6 wizard.)*
+- [x] **O3** Owners/admins can invite by email with role `admin` or `staff`; invites
   expire after 7 days; owners can remove members and change roles; the last owner
   cannot be removed.
-- [ ] **O4** Every protected page, server action and route rejects unauthenticated
+- [x] **O4** Every protected page, server action and route rejects unauthenticated
   requests and enforces role per the permissions table.
-- [ ] **O5** A member of business A cannot read or modify any record of business B
+- [x] **O5** A member of business A cannot read or modify any record of business B
   by any route, action or ID (automated cross-tenant tests).
 - [ ] **O6** The wizard saves progress per step and resumes where the user left off.
 - [ ] **O7** A business can't go live until it has: hours, ≥ 1 active service, an agent

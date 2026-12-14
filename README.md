@@ -1,13 +1,15 @@
 # Ello
 
-AI phone receptionist (MVP: browser demo for a single dealership). This repo is an npm workspaces monorepo.
+AI phone receptionist (browser demo for a seeded US business). This repo is an npm workspaces monorepo.
 
 | Path | Role |
 | --- | --- |
-| `apps/web` | Next.js demo (home, receptionist, dashboard) |
-| `apps/voice` | Voice gateway stub (Part 4) |
-| `packages/core` | Booking, tools, prompts |
+| `apps/web` | Next.js app (auth, dashboard, telephony webhooks) |
+| `apps/voice` | Voice gateway (browser + Telnyx media) |
+| `packages/core` | Tenancy, booking engine, tools, prompts, inbound routing |
 | `packages/db` | Prisma schema, client, seed |
+| `packages/telephony` | Telnyx adapter, μ-law codec, webhook signatures |
+| `packages/voice-providers` | Gemini Live (and later OpenAI Realtime) |
 | `packages/config` | Shared env schema and TypeScript base |
 
 ## Requirements
@@ -38,18 +40,23 @@ Open [http://localhost:3000](http://localhost:3000). Demo call: `/receptionist`.
 
 | Script | What it does |
 | --- | --- |
-| `npm run dev` | Next.js dev server |
+| `npm run dev` | Web (3000) + voice gateway (8787) |
 | `npm run build` | Production build of the web app (does **not** migrate or seed) |
 | `npm start` | Production server after `build` |
 | `npm run lint` | ESLint for the web app |
 | `npm run typecheck` | `tsc --noEmit` in every workspace |
-| `npm test` | Booking characterisation tests (needs Docker Postgres) |
+| `npm test` | Core + telephony Vitest suites (needs Docker Postgres) |
 | `npm run db:generate` | Prisma client |
 | `npm run db:migrate` | Dev migrations |
 | `npm run db:deploy` | Apply migrations (`prisma migrate deploy`) |
-| `npm run db:seed` | Seed AutoCare Motors if the database is empty |
+| `npm run db:seed` | Seed Riverside Auto Care if the database is empty |
 | `npm run db:reset` | Destructive local reset |
 
 ## Tests
 
 `npm test` talks to `ello_test` on `localhost:5439` (created by `docker compose up -d`). It does not use your app `DATABASE_URL`.
+
+
+test account 
+
+ElloOwner-7kPm4nQx!

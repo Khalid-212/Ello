@@ -12,8 +12,13 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@date-fns/tz": "^1.4.1",
     "@ello/db": "*",
-    "@google/genai": "^2.32.0"
+    "@google/genai": "^2.32.0",
+    "better-auth": "^1.4.9",
+    "date-fns": "^4.1.0",
+    "retell-sdk": "^6.2.28",
+    "zod": "^3.25.76"
   },
   "devDependencies": {
     "@types/node": "^22",

@@ -1,10 +1,10 @@
 import { prisma } from "./client";
-import { seedIfEmpty } from "./seed-dealership";
+import { seedIfEmpty } from "./seed-business";
 
 async function main() {
   const result = await seedIfEmpty();
   if (result === "skipped") {
-    console.log("Database already has dealership data. Skipping seed.");
+    console.log("Database already has business data. Skipping seed.");
   }
 }
 

@@ -1,0 +1,25 @@
+---
+description: Ello visual design system. Apply when building or changing any UI, page, component, style, copy on screen, icon or animation.
+globs: apps/web/src/**/*.tsx,apps/web/src/**/*.css
+alwaysApply: false
+---
+
+# Ello Design Guide
+
+Before any UI work, read `.aies/DESIGN_GUIDE.md` and follow it. In short:
+
+- Dark, quiet instrumentation look. Use the tokens in `apps/web/src/app/globals.css`
+  only; never add a new hex value in a component.
+- Data pages are one sheet with hairline sections, left-aligned in the main
+  column. Forms stay on `.page-read`. Tables fit; they stack under 760px.
+- `--signal` green means success or live and is used sparingly; amber means a human
+  is needed; red means failed or destructive.
+- Geist for sentences, Geist Mono for machine facts (times, numbers, refs, labels).
+- Icons only when they add meaning. No decorative X or check bullets.
+- No page or tab transition animations in the app. Respect reduced motion.
+- Copy presents Ello as a general answering and campaigns platform, labels example
+  data, and never invents prices or claims.
+- Verify at mobile and desktop widths before reporting done.
+
+If a design need is not covered, extend the guide in the same change rather than
+styling ad hoc.

@@ -19,18 +19,18 @@ v1 tools: `get_business_info`, `list_services`, `check_availability`,
 - Admin enables/disables optional tools (booking changes, integrations) in settings.
 
 ## Acceptance criteria *(required)*
-- [ ] **T1** No HTTP endpoint can execute tools; tools run only inside an active,
+- [x] **T1** No HTTP endpoint can execute tools; tools run only inside an active,
   token-verified gateway session (the demo's `/api/tools/execute` is removed).
-- [ ] **T2** Every tool input is validated; invalid input returns `INVALID_INPUT` with
+- [x] **T2** Every tool input is validated; invalid input returns `INVALID_INPUT` with
   field details and causes no side effects.
-- [ ] **T3** Tools can only touch the call's business data (cross-tenant test).
-- [ ] **T4** Every tool call and result is stored as `CallEvent`s, with secrets and
+- [x] **T3** Tools can only touch the call's business data (cross-tenant test).
+- [x] **T4** Every tool call and result is stored as `CallEvent`s, with secrets and
   credentials redacted.
-- [ ] **T5** Each tool has a timeout (default 4 s) returning `TIMEOUT`.
-- [ ] **T6** `take_message` creates a `FollowUp` (name, callback number, reason),
+- [x] **T5** Each tool has a timeout (default 4 s) returning `TIMEOUT`.
+- [x] **T6** `take_message` creates a `FollowUp` (name, callback number, reason),
   sets outcome `MESSAGE_TAKEN` unless already `BOOKED`, and enqueues a staff
   notification.
-- [ ] **T7** Outcome precedence is enforced: `BOOKED` > `MESSAGE_TAKEN` > `INFO` >
+- [x] **T7** Outcome precedence is enforced: `BOOKED` > `MESSAGE_TAKEN` > `INFO` >
   `ABANDONED`/`FAILED`; later events never downgrade it.
 
 ## Validation *(if applicable)*

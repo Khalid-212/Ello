@@ -21,24 +21,27 @@ forwarding.
 
 ## Acceptance criteria *(required)*
 - [ ] **P1** A real PSTN call to an assigned number reaches the correct business's
-  agent; first agent audio within 2 s of answer.
-- [ ] **P2** Inbound webhooks with a missing or invalid signature are rejected (401)
+  agent; first agent audio within 2 s of answer. *(routing + stream start
+  implemented; live carrier call not run — no Telnyx account)*
+- [x] **P2** Inbound webhooks with a missing or invalid signature are rejected (401)
   and logged; valid ones are idempotent on provider call id.
-- [ ] **P3** Calls to numbers not assigned to a live business get a polite message and
+- [x] **P3** Calls to numbers not assigned to a live business get a polite message and
   hang-up, and the operator is alerted. Calls to a `DRAFT` business are accepted only
   from its members' test calls.
-- [ ] **P4** Forwarded calls are attributed to the right business and record caller
+- [x] **P4** Forwarded calls are attributed to the right business and record caller
   number and original called number where the carrier provides them.
-- [ ] **P5** The gateway accepts media only with a valid, unexpired, single-use call
+  *(unit-tested from Telnyx payload fields; not verified on a real forward)*
+- [x] **P5** The gateway accepts media only with a valid, unexpired, single-use call
   token bound to that call.
-- [ ] **P6** Call start, answer, end, duration, caller number and outcome are recorded.
+- [x] **P6** Call start, answer, end, duration, caller number and outcome are recorded.
   Telephony seconds and AI usage are written as `UsageRecord`s.
 - [ ] **P7** On AI or gateway failure the caller hears a fallback and is never left
-  in silence for more than 5 s (see ai-voice-agent V5).
-- [ ] **P8** Gateway deploys drain: no new calls on a shutting-down instance; active
-  calls continue until they end or a 15-minute cap.
+  in silence for more than 5 s (see ai-voice-agent V5). *(same fallback path as
+  browser V5; not verified on a phone call)*
+- [x] **P8** Gateway deploys drain: no new calls on a shutting-down instance; active
+  calls continue until they end or a 15-minute cap. *(implemented; not process-tested)*
 - [ ] **P9** Admins can search, buy and release numbers in the UI; release requires
-  confirmation and is audit-logged.
+  confirmation and is audit-logged. *(Part 6)*
 
 ## Error states *(if applicable)*
 - Number purchase failure → shown with retry; nothing assigned.

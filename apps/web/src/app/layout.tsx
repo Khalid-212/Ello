@@ -1,31 +1,32 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Mono, Syne } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
-const display = Syne({
-  variable: "--font-display",
+const sans = Geist({
+  variable: "--font-ui",
   subsets: ["latin"],
 });
 
-const mono = IBM_Plex_Mono({
-  variable: "--font-mono",
-  weight: ["400", "500"],
+const mono = Geist_Mono({
+  variable: "--font-code",
   subsets: ["latin"],
 });
 
 export const metadata: Metadata = {
-  title: "Ello · Dealership voice receptionist",
+  title: "Ello",
   description:
-    "Live voice agent demo for dealership service desks — answer, book, transfer.",
+    "AI voice agents for your business. Ello answers every call, books appointments, and calls your customers with offers.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${display.variable} ${mono.variable} h-full antialiased`}
+      className={`${sans.variable} ${mono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col" suppressHydrationWarning>
+        {children}
+      </body>
     </html>
   );
 }

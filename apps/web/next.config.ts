@@ -3,7 +3,9 @@ import type { NextConfig } from "next";
 import dotenv from "dotenv";
 
 const repoRoot = path.resolve(__dirname, "../..");
-dotenv.config({ path: path.join(repoRoot, ".env") });
+// Prefer the repo .env over a stale shell export so editing RETELL_* and restarting
+// actually picks up the new values.
+dotenv.config({ path: path.join(repoRoot, ".env"), override: true });
 
 const nextConfig: NextConfig = {
   experimental: {
@@ -11,7 +13,13 @@ const nextConfig: NextConfig = {
   },
   cacheComponents: true,
   partialPrefetching: true,
-  transpilePackages: ["@ello/core", "@ello/db", "@ello/config"],
+  transpilePackages: [
+    "@ello/core",
+    "@ello/db",
+    "@ello/config",
+    "@date-fns/tz",
+    "date-fns",
+  ],
   outputFileTracingRoot: repoRoot,
   turbopack: {
     root: repoRoot,

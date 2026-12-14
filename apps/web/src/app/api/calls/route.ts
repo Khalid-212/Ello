@@ -1,31 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getDealershipBySlug } from "@ello/core";
-import { prisma } from "@ello/db";
-import type { CallLanguage } from "@ello/core";
+import { createCall, endCall, type CallLanguage } from "@ello/core";
+import { callTenant, isMemberAccess, requireApiMember } from "@/lib/session";
 
 export async function POST(request: NextRequest) {
+  const member = await requireApiMember(request);
+  if (!isMemberAccess(member)) return member;
+
   try {
     const body = (await request.json().catch(() => ({}))) as {
       language?: CallLanguage;
     };
 
-    const dealership = await getDealershipBySlug();
-    if (!dealership) {
+    const language = body.language === "am" ? "am" : "en";
+    const call = await createCall(callTenant(member), {
+      source: "WEB_TEST",
+      summary: language === "am" ? "Amharic web call" : "English web call",
+    });
+    if (!call) {
       return NextResponse.json(
-        { error: "Dealership is not seeded. Run npm run db:seed." },
+        { error: "Unable to start call" },
         { status: 500 },
       );
     }
-
-    const language = body.language === "am" ? "am" : "en";
-    const call = await prisma.call.create({
-      data: {
-        dealershipId: dealership.id,
-        source: "WEB",
-        outcome: "IN_PROGRESS",
-        summary: language === "am" ? "Amharic web call" : "English web call",
-      },
-    });
 
     return NextResponse.json({ callId: call.id, language });
   } catch (error) {
@@ -38,10 +34,13 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
+  const member = await requireApiMember(request);
+  if (!isMemberAccess(member)) return member;
+
   try {
     const body = (await request.json()) as {
       callId?: string;
-      outcome?: "INFO" | "BOOKED" | "ABANDONED" | "FAILED" | "TRANSFERRED";
+      outcome?: "INFO" | "BOOKED" | "ABANDONED" | "FAILED" | "MESSAGE_TAKEN";
       summary?: string;
     };
 
@@ -49,25 +48,14 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: "callId is required" }, { status: 400 });
     }
 
-    const existing = await prisma.call.findUnique({
-      where: { id: body.callId },
+    const call = await endCall(member.ctx, {
+      callId: body.callId,
+      outcome: body.outcome,
+      summary: body.summary,
     });
-    if (!existing) {
+    if (!call) {
       return NextResponse.json({ error: "Call not found" }, { status: 404 });
     }
-
-    // Never overwrite a successful booking with abandoned/info.
-    const preserveBooked = existing.outcome === "BOOKED";
-    const call = await prisma.call.update({
-      where: { id: body.callId },
-      data: {
-        endedAt: new Date(),
-        outcome: preserveBooked ? "BOOKED" : body.outcome,
-        summary: preserveBooked
-          ? existing.summary
-          : (body.summary ?? existing.summary),
-      },
-    });
 
     return NextResponse.json({ call });
   } catch (error) {

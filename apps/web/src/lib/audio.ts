@@ -1,5 +1,7 @@
 const INPUT_SAMPLE_RATE = 16000;
 const OUTPUT_SAMPLE_RATE = 24000;
+/** Linear gain before soft-clip. Quiet laptop mics often sit well below Gemini VAD. */
+export const MIC_PREAMP = 2.4;
 
 export function floatTo16BitPCM(float32: Float32Array): ArrayBuffer {
   const buffer = new ArrayBuffer(float32.length * 2);
@@ -11,6 +13,26 @@ export function floatTo16BitPCM(float32: Float32Array): ArrayBuffer {
   }
 
   return buffer;
+}
+
+export function boostSpeech(
+  samples: Float32Array,
+  gain = MIC_PREAMP,
+): Float32Array {
+  const out = new Float32Array(samples.length);
+  for (let i = 0; i < samples.length; i += 1) {
+    out[i] = Math.tanh(samples[i] * gain);
+  }
+  return out;
+}
+
+export function rmsLevel(samples: Float32Array) {
+  if (samples.length === 0) return 0;
+  let sum = 0;
+  for (let i = 0; i < samples.length; i += 1) {
+    sum += samples[i] * samples[i];
+  }
+  return Math.sqrt(sum / samples.length);
 }
 
 export function arrayBufferToBase64(buffer: ArrayBuffer): string {
@@ -135,6 +157,7 @@ export type MicStreamer = {
 
 export async function startMicStreamer(
   onPcmBase64: (base64: string) => void,
+  onLevel?: (rms: number) => void,
 ): Promise<MicStreamer> {
   const mediaStream = await navigator.mediaDevices.getUserMedia({
     audio: {
@@ -142,31 +165,54 @@ export async function startMicStreamer(
       echoCancellation: true,
       noiseSuppression: true,
       autoGainControl: true,
-    },
+      voiceIsolation: true,
+    } as MediaTrackConstraints,
   });
 
   const context = new AudioContext();
+  if (context.state === "suspended") {
+    await context.resume();
+  }
   const source = context.createMediaStreamSource(mediaStream);
+  const highpass = context.createBiquadFilter();
+  highpass.type = "highpass";
+  highpass.frequency.value = 80;
+  const preamp = context.createGain();
+  preamp.gain.value = MIC_PREAMP;
+  const compressor = context.createDynamicsCompressor();
+  compressor.threshold.value = -28;
+  compressor.knee.value = 12;
+  compressor.ratio.value = 4;
+  compressor.attack.value = 0.003;
+  compressor.release.value = 0.18;
   // ~20–40ms chunks keep Live turn-taking snappy (Google Live best practice).
   const processor = context.createScriptProcessor(1024, 1, 1);
 
   processor.onaudioprocess = (event) => {
     const input = event.inputBuffer.getChannelData(0);
     const downsampled = downsampleTo16kHz(input, context.sampleRate);
-    const pcm = floatTo16BitPCM(downsampled);
+    const boosted = boostSpeech(downsampled, 1.15);
+    onLevel?.(rmsLevel(boosted));
+    const pcm = floatTo16BitPCM(boosted);
     onPcmBase64(arrayBufferToBase64(pcm));
   };
 
   const silent = context.createGain();
   silent.gain.value = 0;
 
-  source.connect(processor);
+  source.connect(highpass);
+  highpass.connect(preamp);
+  preamp.connect(compressor);
+  compressor.connect(processor);
   processor.connect(silent);
   silent.connect(context.destination);
 
   return {
     stop: () => {
       processor.disconnect();
+      compressor.disconnect();
+      preamp.disconnect();
+      highpass.disconnect();
       source.disconnect();
       silent.disconnect();
       mediaStream.getTracks().forEach((track) => track.stop());

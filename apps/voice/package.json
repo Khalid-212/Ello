@@ -4,11 +4,22 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx src/index.ts",
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
     "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@ello/config": "*",
+    "@ello/core": "*",
+    "@ello/db": "*",
+    "@ello/telephony": "*",
+    "@ello/voice-providers": "*",
+    "dotenv": "^18.0.10",
+    "ws": "^8.18.3"
   },
   "devDependencies": {
     "@types/node": "^22",
+    "@types/ws": "^8.18.1",
     "tsx": "^4.23.15",
     "typescript": "^5"
   }

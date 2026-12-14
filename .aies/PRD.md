@@ -4,9 +4,14 @@
 > belong in `ARCHITECTURE.md` (next step: `aies-plan-project`).
 > **Mode:** brownfield. The current repo is a single-business web demo (see
 > `REPOSITORY_OVERVIEW.md`). This PRD describes the full product the demo grows into.
-> **Status:** v0.2 (2026-12-07) — launch decisions confirmed (see "Decisions"); items
-> marked *(assumed)* are defaults awaiting confirmation. The owner's original brief is
-> preserved verbatim in the appendix.
+> **Status:** v0.4 (2026-12-11) — **scope change:** Ello becomes an inbound
+> *and* outbound AI calling platform. Outbound campaigns (AI calls to Texta
+> subscribers about offers) are pulled forward to the next major part. Retell is
+> the voice engine (ADR-0009). Texta starts with CSV import/export. Where older
+> sections below say "outbound is post-v1" or "not a Retell wrap", v0.4 wins.
+> v0.3 (2026-12-09): Wozena research in `COMPETITIVE_RESEARCH.md`. Items marked *(assumed)*
+> are defaults awaiting confirmation. The owner's original brief is preserved
+> verbatim in the appendix.
 
 ## Decisions (confirmed 2026-12-07)
 
@@ -19,6 +24,49 @@ metered so pricing can be set later.
 engine; vertical templates (dealership, salon, mechanic) are optional presets.
 - **Human hand-off in v1: take a message and notify staff.** Live call transfer is
 deferred.
+- **Later (post-v1): outbound voice + SMS** for ~100k numbers / 20–30 businesses,
+  using **Texta** for SMS. Shape informed by a Wozena trial (campaigns, contacts/DNC,
+  automations). Not in v1. Details: `COMPETITIVE_RESEARCH.md`.
+
+## Outbound campaigns (v0.4, 2026-12-11)
+
+- **What:** a business picks a filtered set of contacts (from a Texta CSV export),
+  writes an offer (discount, code, pre-order, loyalty reward), and an AI agent calls
+  each contact to deliver it, answer questions, and record the outcome. It is the
+  phone version of a Texta SMS campaign, for people who ignore texts.
+- **Ello is not becoming Texta.** Texta stays the SMS and subscriber tool. Ello
+  imports segments from Texta and exports outcomes and opt-outs back (CSV first,
+  API later if Texta adds one).
+- **Outcomes per call:** answered / voicemail / no answer / interested /
+  not interested / opted out / callback requested / redeemed (if known).
+- **Compliance is part of the feature, not an add-on:** AI voices count as
+  "artificial voice" under the TCPA (FCC, 2024). Marketing calls to mobiles need
+  prior express *written* consent covering AI calls; an SMS-only opt-in is not
+  enough. Every call identifies the business and offers an immediate opt-out.
+  National and internal DNC scrub, calling hours 8am–9pm in the contact's local
+  time, state rules. Consent evidence is stored per contact. Owner obtains a TCPA
+  legal review before the first live campaign.
+- **Voice engine:** Retell (ADR-0009). Numbers stay on Ello's Telnyx account.
+- Inbound reception stays a core use case; the product is now "AI calls, both
+  directions", not "US inbound receptionist" only.
+
+## Competitive context (2026-12-09)
+
+Wozena is a no-code inbound+outbound voice product wrapping **Retell**: prompt or
+11-node flow agents, ElevenLabs/Cartesia/etc. voices, Cal.com/Calendly booking,
+HubSpot/GHL, outbound campaigns, contacts/DNC, PCA, automations. Pro trial is 3
+days; numbers $2/mo; minutes PAYG.
+
+Ello does **not** become Wozena. Differentiation that stays:
+
+- Own booking engine (not calendar-only).
+- Own Telnyx + voice gateway (not a Retell wrap).
+- Existing numbers via **call forwarding** (not only SIP-into-Retell).
+- v1 is inbound receptionist; outbound/campaigns wait for the Texta layer.
+
+UX worth copying *inside* existing v1 features (not new products): a 4-step setup
+checklist, first-line greeting as its own field, structured prompt sections,
+industry templates as presets, structured post-call outcome fields.
 
 ## Purpose *(required)*
 
@@ -111,10 +159,14 @@ metered only.
 - Live call transfer to a human (v1) — message-taking + staff notification instead.
 - Non-US markets at launch (numbers, currency, compliance) — later expansion.
 - Production phone-app call bridge — forwarding covers "keep your number".
+- Wrapping Retell/Vapi/Bland as the production voice runtime — rejected for v1
+  (ADR-0002). Wozena is that wrap; we are not.
 
 Assumed — confirm or move into scope:
 
-- Outbound calling campaigns / AI cold-calling — inbound reception is the product.
+- Outbound calling campaigns / AI cold-calling — inbound reception is the v1
+  product. Outbound is an explicit **later** phase (Texta + campaigns/DNC), not a
+  silent v1 expansion.
 - Building our own carrier or telephony network — we use providers.
 - Training our own speech or language models.
 - A full CRM, inventory or POS system — we integrate with those, we don't replace them.
@@ -165,17 +217,22 @@ handle follow-ups → adjust agent knowledge if the AI got something wrong.
 ## Secondary features *(optional)*
 
 - SMS confirmations and reminders for bookings (needs US A2P 10DLC registration).
-- Live call transfer to staff.
-- Vertical presets (dealership, salon, mechanic) on top of the generic engine.
+- Live call transfer to staff (Wozena ships cold transfer today; Ello v1 still
+  takes a message).
+- Vertical presets (dealership, salon, mechanic) on top of the generic engine —
+  Wozena’s receptionist/booking/support templates are the UX reference.
 - In-platform billing (subscription and/or usage).
 - Spanish and other languages.
 - Call summaries, tagging, and analytics (call volume, booking conversion, missed
-intents).
+intents). Structured post-call fields (outcome, caller name, follow-up) belong
+with the dashboard, not a CRM.
 - Multiple languages per business, auto-detected per caller.
 - Multiple locations per business; multiple numbers per business.
 - Usage-based billing and plans.
 - Knowledge base from documents / website import.
 - Platform-operator admin console.
+- **Post-v1 / Texta layer:** outbound campaigns, contact directory + DNC,
+  event-driven automations, SMS on the call via Texta. TCPA/DNC/10DLC required.
 
 ## Constraints *(optional)*
 
@@ -244,7 +301,8 @@ taken) without human intervention.
 
 Assumptions:
 
-- Assumption: inbound calls only for v1.
+- Assumption: inbound calls only for v1. Outbound + Texta SMS is a later phase
+  after a working inbound receptionist (see Decisions).
 - Assumption: web dashboard is the business-facing app for v1.
 - Assumption: English-only at launch; Amharic dropped for the US launch.
 - Assumption: staff notifications by email in v1.
@@ -287,7 +345,7 @@ mitigation: phased plan in `IMPLEMENTATION_PLAN.md` with a thin end-to-end slice
 ## Related documents
 
 `REPOSITORY_OVERVIEW.md` · `ARCHITECTURE.md` · `IMPLEMENTATION_PLAN.md` ·
-`.aies/features/` · `PROJECT_STATUS.md`
+`COMPETITIVE_RESEARCH.md` · `.aies/features/` · `PROJECT_STATUS.md`
 
 ---
 

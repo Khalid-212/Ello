@@ -29,6 +29,9 @@ jobs:
       DATABASE_URL: postgresql://ello:ello@localhost:5432/ello_test
       DIRECT_URL: postgresql://ello:ello@localhost:5432/ello_test
       GEMINI_API_KEY: ci-placeholder-not-used
+      BETTER_AUTH_SECRET: ci-secret-at-least-32-characters-long
+      BETTER_AUTH_URL: http://localhost:3000
+      AUTH_MAILBOX: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -42,3 +45,5 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e

@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@ello/db";
+import { appendCallEvent } from "@ello/core";
+import { isMemberAccess, requireApiMember } from "@/lib/session";
 
 export async function POST(
   request: NextRequest,
   context: { params: Promise<{ callId: string }> },
 ) {
+  const member = await requireApiMember(request);
+  if (!isMemberAccess(member)) return member;
+
   try {
     const { callId } = await context.params;
     const body = (await request.json()) as {
@@ -19,15 +23,17 @@ export async function POST(
       );
     }
 
-    const turn = await prisma.callTurn.create({
-      data: {
-        callId,
-        role: body.role,
-        text: body.text.trim(),
-      },
+    const event = await appendCallEvent(member.ctx, {
+      callId,
+      type: "TRANSCRIPT",
+      role: body.role,
+      payload: { text: body.text.trim() },
     });
+    if (!event) {
+      return NextResponse.json({ error: "Call not found" }, { status: 404 });
+    }
 
-    return NextResponse.json({ turn });
+    return NextResponse.json({ turn: event, event });
   } catch (error) {
     console.error("Save turn error:", error);
     return NextResponse.json(

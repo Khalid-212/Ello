@@ -1,0 +1,98 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const PASSWORD = "ElloTest-9xQv2m!";
+
+function uniqueEmail(prefix: string) {
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.test`;
+}
+
+async function capturedEmail(page: Page, to: string, kind?: string) {
+  const url = kind
+    ? `/api/test/mailbox?to=${encodeURIComponent(to)}&kind=${kind}`
+    : `/api/test/mailbox?to=${encodeURIComponent(to)}`;
+  const response = await page.request.get(url);
+  if (!response.ok()) {
+    throw new Error(
+      `Mailbox lookup failed (${response.status()}): ${await response.text()}`,
+    );
+  }
+  return response.json() as Promise<{ url?: string }>;
+}
+
+test("unauthenticated writes and dashboard are rejected", async ({ request, page }) => {
+  const tools = await request.post("/api/voice/session", {
+    data: { language: "en" },
+  });
+  expect(tools.status()).toBe(401);
+
+  const calls = await request.post("/api/calls", { data: {} });
+  expect(calls.status()).toBe(401);
+
+  const webhook = await request.post("/api/telephony/webhook", {
+    data: { data: { event_type: "call.initiated" } },
+  });
+  expect(webhook.status()).toBe(401);
+
+  await page.goto("/dashboard");
+  await expect(page).toHaveURL(/\/sign-in/);
+});
+
+test("sign up, verify, create business, invite, staff login", async ({
+  page,
+  browser,
+}) => {
+  const ownerEmail = uniqueEmail("e2e-owner");
+  const staffEmail = uniqueEmail("e2e-staff");
+
+  await page.goto("/sign-up");
+  await page.getByLabel("Name").fill("Pat Owner");
+  await page.getByLabel("Email").fill(ownerEmail);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible({
+    timeout: 15_000,
+  });
+
+  const verify = await capturedEmail(page, ownerEmail, "verification");
+  expect(verify.url).toBeTruthy();
+  await page.goto(verify.url!);
+
+  await page.goto("/onboarding");
+  await page.getByLabel("Business name").fill("Cedar Hill Dental");
+  await page.getByLabel("Phone").fill("5125550144");
+  await page.getByLabel("Street").fill("44 Cedar Hill");
+  await page.getByLabel("City").fill("Austin");
+  await page.getByLabel("State").fill("TX");
+  await page.getByLabel("ZIP").fill("78704");
+  await page.getByRole("button", { name: "Create business" }).click();
+
+  await expect(page.getByRole("heading", { name: "Cedar Hill Dental" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Team" }).click();
+  await page.getByLabel("Email").fill(staffEmail);
+  await page.getByLabel("Role").selectOption("staff");
+  await page.getByRole("button", { name: "Send invite" }).click();
+  await expect(page.getByText(`Invite sent to ${staffEmail}`)).toBeVisible();
+
+  const invite = await capturedEmail(page, staffEmail, "invitation");
+  expect(invite.url).toBeTruthy();
+
+  const staffPage = await browser.newPage();
+  await staffPage.goto("/sign-up");
+  await staffPage.getByLabel("Name").fill("Sam Staff");
+  await staffPage.getByLabel("Email").fill(staffEmail);
+  await staffPage.getByLabel("Password").fill(PASSWORD);
+  await staffPage.getByRole("button", { name: "Create account" }).click();
+  await expect(staffPage.getByRole("heading", { name: "Check your email" })).toBeVisible({
+    timeout: 15_000,
+  });
+  const staffVerify = await capturedEmail(staffPage, staffEmail, "verification");
+  await staffPage.goto(staffVerify.url!);
+  await staffPage.goto(invite.url!);
+  await staffPage.getByRole("button", { name: "Accept invite" }).click();
+  await expect(
+    staffPage.getByRole("heading", { name: "Cedar Hill Dental" }),
+  ).toBeVisible();
+  await expect(staffPage.getByText("staff", { exact: true })).toBeVisible();
+  await staffPage.close();
+});
