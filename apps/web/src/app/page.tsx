@@ -26,7 +26,7 @@ const OUTCOMES = [
 const STEPS = [
   {
     title: "Bring your list",
-    copy: "Export a segment from Texta or any tool you use, and drop in the CSV. Consent records come with it.",
+    copy: "Export a segment from any tool you use, and drop in the CSV. Consent records come with it.",
   },
   {
     title: "Choose who hears it",
