@@ -259,7 +259,7 @@ export default function Home() {
                 <dl className="lp-campaign-meta">
                   <div>
                     <dt className="lp-mono">Audience</dt>
-                    <dd>Texta list · Austin · last visit 90+ days</dd>
+                    <dd>Contact list · Austin · last visit 90+ days</dd>
                   </div>
                   <div>
                     <dt className="lp-mono">Window</dt>

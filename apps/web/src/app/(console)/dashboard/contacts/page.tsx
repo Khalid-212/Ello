@@ -18,7 +18,7 @@ export default async function ContactsPage() {
         <p className="page-eyebrow">Contacts</p>
         <h1>Contacts</h1>
         <p className="dashboard-sub">
-          Import from a Texta CSV. A campaign can dial only contacts with
+          Import from a CSV. A campaign can dial only contacts with
           outbound voice consent who are not on the do-not-call list.
         </p>
       </header>
@@ -38,7 +38,7 @@ export default async function ContactsPage() {
           </div>
           {contacts.length === 0 ? (
             <p className="dash-empty">
-              No contacts yet. Paste a Texta export above to get started.
+              No contacts yet. Paste a csv export above to get started.
             </p>
           ) : (
             <div className="table-wrap">
