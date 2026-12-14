@@ -18,8 +18,8 @@ export default async function ContactsPage() {
         <p className="page-eyebrow">Contacts</p>
         <h1>Contacts</h1>
         <p className="dashboard-sub">
-          Import from a Texta CSV. Consent is required before any outbound
-          campaign dial. Live dialing is not enabled yet.
+          Import from a Texta CSV. A campaign can dial only contacts with
+          outbound voice consent who are not on the do-not-call list.
         </p>
       </header>
 

@@ -13,6 +13,7 @@ export const DEFAULT_ENABLED_TOOLS = [
   "reschedule_booking",
   "cancel_booking",
   "take_message",
+  "opt_out",
   "end_call",
 ] as const;
 

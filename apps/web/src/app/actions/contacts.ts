@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { importTextaContacts } from "@ello/core";
 import { requirePageMember } from "@/lib/session";
 
@@ -17,6 +18,7 @@ export async function importContactsAction(
   try {
     const member = await requirePageMember();
     const result = await importTextaContacts(member.ctx, csv);
+    revalidatePath("/dashboard/contacts");
     return {
       imported: result.imported,
       updated: result.updated,

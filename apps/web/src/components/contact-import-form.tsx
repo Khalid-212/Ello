@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { importContactsAction } from "@/app/actions/contacts";
 
 export function ContactImportForm() {
@@ -10,6 +11,7 @@ export function ContactImportForm() {
   const [result, setResult] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const router = useRouter();
 
   function onSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -24,6 +26,7 @@ export function ContactImportForm() {
       setResult(
         `Imported ${outcome.imported ?? 0}, updated ${outcome.updated ?? 0}, consents ${outcome.consentsGranted ?? 0}, skipped ${outcome.skipped ?? 0}.`,
       );
+      router.refresh();
     });
   }
 

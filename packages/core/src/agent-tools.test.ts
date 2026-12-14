@@ -91,13 +91,26 @@ describe("tool builder", () => {
       "get_business_info",
       "create_booking",
       "end_call",
+      "opt_out",
     ]);
     const create = declarations.find((item) => item.name === "create_booking");
     expect(JSON.stringify(create)).toContain("vehicle_registration");
   });
 
-  it("omits custom fields from a snapshot of the default declaration set", () => {
-    expect(buildAgentToolDeclarations([]).map((item) => item.name)).toMatchSnapshot();
+  it("omits custom fields from the default declaration set", () => {
+    expect(buildAgentToolDeclarations([]).map((item) => item.name)).toEqual([
+      "get_business_info",
+      "list_services",
+      "get_service_info",
+      "check_availability",
+      "create_booking",
+      "find_my_bookings",
+      "reschedule_booking",
+      "cancel_booking",
+      "take_message",
+      "opt_out",
+      "end_call",
+    ]);
   });
 });
 

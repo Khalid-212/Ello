@@ -18,7 +18,7 @@ export type CallOutcomeName =
 export async function createCall(
   ctx: TenantContext,
   input: {
-    source?: "PHONE" | "WEB_TEST" | "STAFF";
+    source?: "PHONE" | "WEB_TEST" | "STAFF" | "OUTBOUND";
     summary?: string;
     fromE164?: string;
     toE164?: string;

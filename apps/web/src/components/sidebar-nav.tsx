@@ -48,6 +48,19 @@ function LineIcon() {
   );
 }
 
+function CampaignsIcon() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path
+        d="M2.8 6.4v3.2l2.2.7 4.4 2.2V3.5L5 5.7l-2.2.7Z"
+        stroke="currentColor"
+        strokeLinejoin="round"
+      />
+      <path d="M11.2 6.1a2.6 2.6 0 0 1 0 3.8" stroke="currentColor" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 function ContactsIcon() {
   return (
     <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -113,6 +126,12 @@ const ITEMS = [
     label: "Contacts",
     icon: ContactsIcon,
     active: (path: string) => path.startsWith("/dashboard/contacts"),
+  },
+  {
+    href: "/dashboard/campaigns",
+    label: "Campaigns",
+    icon: CampaignsIcon,
+    active: (path: string) => path.startsWith("/dashboard/campaigns"),
   },
   {
     href: "/receptionist",

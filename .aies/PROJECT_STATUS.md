@@ -20,16 +20,14 @@
 - **Part C authorized (2026-12-14)** — foundations in progress; live dials gated.
 
 ## Next action *(required)*
-- Continue **Part C**: campaign wizard + compliance-gated dials (still no live
-  campaign without TCPA approval). Optionally buy a Retell number with explicit
-  approval for real inbound PSTN.
-- Tune line responsiveness under **Settings** if the gap still feels wide.
+- Part C software is in place. Live dials stay off. Enable
+  `OUTBOUND_DIALS_ENABLED=1` only after a TCPA review and an explicit approval
+  to place real calls. Do not start Part 6 until it is authorized.
 - Local demo/auth uses Docker Postgres `127.0.0.1:5439`. Run `npm run dev`.
 
 ## Current work *(required)*
-- Part C `[~]`: models, Texta CSV import, Contacts page, compliance gate.
-  Campaign wizard / live outbound / outcome export still open.
-- Desk/Calls UI polish + Settings timing controls (2026-12-14).
+- Part C `[~]`: wizard, compliance gate, fake outbound, voicemail retries,
+  `opt_out`, and outcome export are built. Live Retell dials remain gated.
 
 ## Completed *(required)*
 - Repository onboarding (`REPOSITORY_OVERVIEW.md`, 2026-12-07).

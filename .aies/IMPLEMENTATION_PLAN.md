@@ -58,8 +58,13 @@
   export CSV.
 - **Done so far (2026-12-14):** Prisma models; Texta CSV format
   (`.aies/features/texta-csv-import.md`); parse/import + compliance gate
-  (`canPlaceOutboundCall`); Contacts page with CSV import UI. **Not done:**
-  campaign wizard, live Retell outbound dials, outcome export, in-call opt-out.
+  (`canPlaceOutboundCall`); Contacts page; campaign wizard (offer, script,
+  from-number, 8am–9pm window, retries, concurrency, tag/consent segment);
+  per-dial gate; fake Retell outbound with per-contact variables; voicemail
+  retries; in-call `opt_out` (DNC + revoked consent); outcome CSV export;
+  campaign outcomes on the desk. **Not done:** live Retell dials. They stay
+  off unless `OUTBOUND_DIALS_ENABLED=1` after a TCPA review and explicit
+  owner approval.
 - **Acceptance criteria:** no call is placed to a contact without stored consent,
   on a DNC list, or outside 8am–9pm local; an opt-out on a call blocks all future
   calls and appears in the export; outcomes recorded for every attempt.

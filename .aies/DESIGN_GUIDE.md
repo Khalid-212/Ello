@@ -79,7 +79,7 @@ State tints come in triples (`-bg`, `-fg`, `-line`): `booked`, `info`, `warn`,
 - Split sections: sticky heading left, content right (`.lp-split`). Collapse to
   one column under 900px.
 - App spacing rhythm: `0.35 / 0.6 / 0.85 / 1.15 / 1.35rem`.
-- App nav (current): Desk · Calls · Bookings · Contacts · Line · Settings · Team.
+- App nav (current): Desk · Calls · Bookings · Contacts · Campaigns · Line · Settings · Team.
   Future surfaces (campaigns, numbers, analytics) get their own nav items when
   built — do not dump them onto Desk.
 - Radii: `6px` small controls and nav items; `8px` buttons and inputs

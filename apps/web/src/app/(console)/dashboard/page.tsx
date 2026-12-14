@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getStaffDashboard } from "@ello/core";
+import { getStaffDashboard, listCampaigns } from "@ello/core";
 import { CallMixChart } from "@/components/call-mix-chart";
 import {
   AttentionList,
@@ -13,7 +13,10 @@ export const instant = false;
 
 export default async function DashboardPage() {
   const member = await requirePageMember();
-  const dashboard = await getStaffDashboard(member.ctx);
+  const [dashboard, campaigns] = await Promise.all([
+    getStaffDashboard(member.ctx),
+    listCampaigns(member.ctx),
+  ]);
 
   if (!dashboard) {
     return (
@@ -82,6 +85,45 @@ export default async function DashboardPage() {
             messages={callMix.messages}
           />
         </div>
+
+        <section className="sheet-section">
+          <div className="panel-head">
+            <h2>Campaigns</h2>
+            <Link className="panel-link" href="/dashboard/campaigns">
+              All campaigns
+            </Link>
+          </div>
+          {campaigns.length === 0 ? (
+            <p className="dash-empty">No campaign outcomes yet.</p>
+          ) : (
+            <div className="table-wrap">
+              <table className="desk-table">
+                <thead>
+                  <tr>
+                    <th>Campaign</th>
+                    <th>Status</th>
+                    <th>Called</th>
+                    <th>Opted out</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {campaigns.slice(0, 4).map((campaign) => (
+                    <tr key={campaign.id}>
+                      <td>
+                        <Link href={`/dashboard/campaigns/${campaign.id}`}>
+                          {campaign.name}
+                        </Link>
+                      </td>
+                      <td>{campaign.status}</td>
+                      <td className="desk-when">{campaign.counts.completed}</td>
+                      <td className="desk-when">{campaign.counts.optedOut}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
 
         <section className="sheet-section">
           <div className="panel-head">

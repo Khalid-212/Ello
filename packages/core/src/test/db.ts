@@ -25,6 +25,7 @@ export async function resetAppDatabase() {
       "ClosureDate",
       "OpeningHour",
       "AgentConfig",
+      "CampaignAttempt",
       "CampaignContact",
       "Campaign",
       "ConsentRecord",

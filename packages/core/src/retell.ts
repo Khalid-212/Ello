@@ -3,6 +3,7 @@ import type { FunctionDeclaration } from "@google/genai";
 import { prisma } from "@ello/db";
 import Retell from "retell-sdk";
 import { executeAgentTool, toolDeclarationsForTenant } from "./agent-tools";
+import { applyCampaignCallResult, type OutboundDialer } from "./campaigns";
 import { currentAgentConfig, getBusinessForTenant } from "./business";
 import {
   createCall,
@@ -104,14 +105,21 @@ export type RetellApi = {
     create(body: Retell.AgentCreateParams): Promise<{ agent_id: string }>;
     update(id: string, body: Retell.AgentUpdateParams): Promise<unknown>;
   };
-  call: {
-    createWebCall(body: Retell.CallCreateWebCallParams): Promise<{
-      call_id: string;
-      access_token: string;
-      transport: string;
-      ice_servers: unknown[];
-    }>;
-  };
+    call: {
+      createWebCall(body: Retell.CallCreateWebCallParams): Promise<{
+        call_id: string;
+        access_token: string;
+        transport: string;
+        ice_servers: unknown[];
+      }>;
+      createPhoneCall?(body: {
+        from_number: string;
+        to_number: string;
+        override_agent_id?: string;
+        metadata?: Record<string, string>;
+        retell_llm_dynamic_variables?: Record<string, string>;
+      }): Promise<{ call_id: string }>;
+    };
   voice: {
     list(): Promise<RetellVoice[]>;
   };
@@ -162,6 +170,53 @@ export function createRetellApi(settings: RetellSettings): RetellApi {
   };
 }
 
+/** Live PSTN dials stay off unless the owner sets this after a TCPA review. */
+export function liveOutboundDialsEnabled(
+  env: NodeJS.ProcessEnv = process.env,
+) {
+  return env.OUTBOUND_DIALS_ENABLED === "1";
+}
+
+export function createLiveOutboundDialer(
+  env: NodeJS.ProcessEnv = process.env,
+): OutboundDialer | null {
+  if (!liveOutboundDialsEnabled(env)) return null;
+  const settings = retellSettings(env);
+  if (!settings) return null;
+  const api = createRetellApi(settings);
+  return {
+    async place(request) {
+      if (!request.fromE164) {
+        return { placed: false, reason: "Choose a from-number before calling." };
+      }
+      const placeCall = api.call.createPhoneCall;
+      if (!placeCall) {
+        return {
+          placed: false,
+          liveBlocked: true,
+          reason: "This Retell client cannot place phone calls.",
+        };
+      }
+      try {
+        const created = await placeCall({
+          from_number: request.fromE164,
+          to_number: request.toE164,
+          override_agent_id: request.agentId ?? undefined,
+          metadata: request.metadata,
+          retell_llm_dynamic_variables: request.variables,
+        });
+        return { placed: true, providerCallId: created.call_id };
+      } catch (error) {
+        return {
+          placed: false,
+          reason:
+            error instanceof Error ? error.message : "Retell rejected the dial.",
+        };
+      }
+    },
+  };
+}
+
 export async function verifyRetellSignature(
   rawBody: string,
   apiKey: string,
@@ -203,6 +258,11 @@ CALL CONTEXT:
 - Calendar for the coming days (${timezone}): {{current_calendar_${timezone}}}
 - Resolve "today", "tomorrow", or a weekday into a YYYY-MM-DD date using the calendar above before calling a tool.
 - Caller's phone number: {{user_number}}. If it is a real phone number, offer to use it for the booking and read it back to confirm instead of asking for it. If it is empty, ask for their number.
+- Outbound offer, empty on a normal inbound call: {{offer}}
+- Outbound contact name, empty when this is not a campaign: {{customer_name}}
+- Outbound script, empty when this is not a campaign: {{campaign_script}}
+- If offer is not empty, this is a campaign call. Greet customer_name when it is not empty, state the offer, and follow campaign_script. Do not invent a discount.
+- If they ask not to be called again, call opt_out with their number, confirm they will not be called, then end_call.
 `.trim();
 }
 
@@ -254,6 +314,11 @@ export function buildRetellLlmConfig(input: {
     start_speaker: "agent",
     model_config: { type: "cascading", primary: { model: input.model } },
     general_tools: tools,
+    default_dynamic_variables: {
+      offer: "",
+      customer_name: "",
+      campaign_script: "",
+    },
   } as Retell.LlmCreateParams;
 }
 
@@ -555,7 +620,15 @@ export async function handleRetellWebhook(input: {
       await syncTranscript(ctx, callId, input.call.transcript_object, true);
       const existing = await getCall(ctx, callId);
       if (existing && !existing.endedAt) {
-        await endCall(ctx, { callId, ...retellOutcome(input.call) });
+        const mapped = retellOutcome(input.call);
+        const voicemail = /voicemail/i.test(input.call.disconnection_reason ?? "");
+        await endCall(ctx, { callId, ...mapped });
+        await applyCampaignCallResult(ctx, {
+          providerCallId: input.call.call_id,
+          outcome: voicemail ? "VOICEMAIL" : mapped.outcome,
+          voicemail,
+          detail: mapped.summary,
+        });
         const seconds = Math.round((input.call.duration_ms ?? 0) / 1000);
         await recordCallUsage(ctx, {
           callId,

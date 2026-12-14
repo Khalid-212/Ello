@@ -323,15 +323,43 @@ export async function hasOutboundVoiceConsent(
   return Boolean(consent);
 }
 
+/** TCPA-style window. Campaigns can narrow this; they cannot widen it. */
+export const OUTBOUND_HOUR_MIN = 8;
+export const OUTBOUND_HOUR_MAX = 21;
+
+export function clampCallingWindow(startHour: number, endHour: number) {
+  const start = Math.min(
+    OUTBOUND_HOUR_MAX - 1,
+    Math.max(OUTBOUND_HOUR_MIN, Math.trunc(startHour)),
+  );
+  const end = Math.min(
+    OUTBOUND_HOUR_MAX,
+    Math.max(start + 1, Math.trunc(endHour)),
+  );
+  return { startHour: start, endHour: end };
+}
+
+export function localHour(now: Date, timeZone: string) {
+  const hour = Number(
+    new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      hour: "numeric",
+      hour12: false,
+    }).format(now),
+  );
+  return hour === 24 ? 0 : hour;
+}
+
 /**
- * Compliance gate for a single dial. Live dialing is not wired yet; this is
- * the shared check campaigns must pass before placing a call.
+ * Compliance gate for a single dial. Callers must pass this before any
+ * outbound dialer is invoked. Live dialing stays separately gated.
  */
 export async function canPlaceOutboundCall(
   ctx: TenantContext,
   contactId: string,
   now = new Date(),
   timeZone = "America/Chicago",
+  window?: { startHour: number; endHour: number },
 ) {
   const contact = await prisma.contact.findFirst({
     where: { id: contactId, ...tenantWhere(ctx) },
@@ -348,14 +376,12 @@ export async function canPlaceOutboundCall(
       reason: "No outbound voice consent on file.",
     };
   }
-  const hour = Number(
-    new Intl.DateTimeFormat("en-US", {
-      timeZone,
-      hour: "numeric",
-      hour12: false,
-    }).format(now),
+  const allowed = clampCallingWindow(
+    window?.startHour ?? OUTBOUND_HOUR_MIN,
+    window?.endHour ?? OUTBOUND_HOUR_MAX,
   );
-  if (hour < 8 || hour >= 21) {
+  const hour = localHour(now, timeZone);
+  if (hour < allowed.startHour || hour >= allowed.endHour) {
     return {
       ok: false as const,
       reason: "Outside local calling hours (8am–9pm).",

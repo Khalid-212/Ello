@@ -17,8 +17,10 @@ import {
 import {
   appendCallEvent,
   applyCallOutcome,
+  getCall,
   markCallBooked,
 } from "./calls";
+import { recordOutboundOptOut } from "./campaigns";
 import { toFieldDefs, type BookingFieldDef } from "./fields";
 import {
   createFollowUp,
@@ -41,6 +43,7 @@ export const ALL_AGENT_TOOLS = [
   "reschedule_booking",
   "cancel_booking",
   "take_message",
+  "opt_out",
   "end_call",
 ] as const;
 
@@ -95,6 +98,9 @@ const takeMessageSchema = z.object({
 const endCallSchema = z.object({
   reason: z.string().optional(),
 });
+const optOutSchema = z.object({
+  callerPhone: z.string().optional(),
+});
 
 const TOOL_SCHEMAS: Record<AgentToolName, z.ZodType> = {
   get_business_info: emptySchema,
@@ -106,6 +112,7 @@ const TOOL_SCHEMAS: Record<AgentToolName, z.ZodType> = {
   reschedule_booking: rescheduleSchema,
   cancel_booking: mutateBookingSchema,
   take_message: takeMessageSchema,
+  opt_out: optOutSchema,
   end_call: endCallSchema,
 };
 
@@ -269,6 +276,21 @@ export function buildAgentToolDeclarations(
       },
     },
     {
+      name: "opt_out",
+      description:
+        "Call immediately when the person asks not to be called again, to be removed, or to opt out. Then confirm they will not be called and end the call.",
+      parameters: {
+        type: Type.OBJECT,
+        properties: {
+          callerPhone: {
+            type: Type.STRING,
+            description:
+              "Their phone number in US format. Use the number for this call when you have it.",
+          },
+        },
+      },
+    },
+    {
       name: "end_call",
       description:
         "Hang up the call. After a brief goodbye, call this when the caller's need is met and they have nothing else, when they say goodbye or thanks that's all, or when they ask to hang up. Do not stay on the line chatting.",
@@ -286,7 +308,12 @@ export function buildAgentToolDeclarations(
   ];
 
   if (!allowed) return declarations;
-  return declarations.filter((item) => allowed.has(item.name ?? ""));
+  const filtered = declarations.filter((item) => allowed.has(item.name ?? ""));
+  if (!filtered.some((item) => item.name === "opt_out")) {
+    const optOut = declarations.find((item) => item.name === "opt_out");
+    if (optOut) filtered.push(optOut);
+  }
+  return filtered;
 }
 
 /** Demo declarations with the seeded vehicle_registration field. */
@@ -562,6 +589,38 @@ async function runNamedTool(
         message: "Message saved for the team.",
       };
     }
+    case "opt_out": {
+      let phone = args.callerPhone ? String(args.callerPhone) : "";
+      if (!phone && context.callId) {
+        const call = await getCall(ctx, context.callId);
+        phone =
+          call?.source === "OUTBOUND"
+            ? (call.toE164 ?? "")
+            : (call?.fromE164 ?? "");
+      }
+      if (!phone) {
+        return {
+          ok: false,
+          code: "INVALID_INPUT",
+          error: "callerPhone is required.",
+        };
+      }
+      const result = await recordOutboundOptOut(ctx, phone);
+      if (!result.ok) return result;
+      if (context.callId) {
+        await applyCallOutcome(ctx, {
+          callId: context.callId,
+          outcome: "INFO",
+          summary: `Opted out ${result.phoneE164}`,
+        });
+      }
+      return {
+        ok: true,
+        phoneE164: result.phoneE164,
+        message:
+          "They are opted out. Confirm they will not be called again, then end the call.",
+      };
+    }
     case "end_call": {
       if (context.callId) {
         await applyCallOutcome(ctx, {
@@ -603,7 +662,11 @@ export async function executeAgentTool(
     return { ok: false, code: "UNKNOWN_TOOL", error: `Unknown tool: ${name}` };
   }
 
-  if (enabled && !enabled.includes(name)) {
+  if (
+    enabled &&
+    !enabled.includes(name) &&
+    name !== "opt_out"
+  ) {
     return {
       ok: false,
       code: "TOOL_DISABLED",

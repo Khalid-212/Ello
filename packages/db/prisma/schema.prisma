@@ -38,6 +38,7 @@ enum CallSource {
   PHONE
   WEB_TEST
   STAFF
+  OUTBOUND
 }
 
 enum AppointmentSource {
@@ -475,13 +476,15 @@ model Campaign {
   businessId   String
   name         String
   status       CampaignStatus @default(DRAFT)
-  offerText    String
-  script       String?
-  fromNumberId String?
-  maxAttempts  Int            @default(1)
-  concurrency  Int            @default(1)
-  createdAt    DateTime       @default(now())
-  updatedAt    DateTime       @updatedAt
+  offerText       String
+  script          String?
+  fromNumberId    String?
+  windowStartHour Int            @default(8)
+  windowEndHour   Int            @default(21)
+  maxAttempts     Int            @default(1)
+  concurrency     Int            @default(1)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
 
   business Business          @relation(fields: [businessId], references: [id], onDelete: Cascade)
   contacts CampaignContact[]
@@ -501,11 +504,28 @@ model CampaignContact {
   createdAt     DateTime              @default(now())
   updatedAt     DateTime              @updatedAt
 
-  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-  contact  Contact  @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  campaign Campaign          @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  contact  Contact           @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  attempts CampaignAttempt[]
 
   @@unique([campaignId, contactId])
   @@index([campaignId, status])
+}
+
+model CampaignAttempt {
+  id                String   @id @default(cuid())
+  businessId        String
+  campaignContactId String
+  outcome           String
+  detail            String?
+  providerCallId    String?  @unique
+  voicemail         Boolean  @default(false)
+  createdAt         DateTime @default(now())
+
+  campaignContact CampaignContact @relation(fields: [campaignContactId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, createdAt])
+  @@index([campaignContactId])
 }
 
 // Better Auth (ADR-0005). Organization.id is the Business.id.
