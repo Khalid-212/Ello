@@ -1,12 +1,34 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { switchBusinessAction } from "@/app/actions/business";
 import { SignOutButton } from "@/components/auth-forms";
 import { BellIcon, LogoutIcon, SidebarNav } from "@/components/sidebar-nav";
 
 const STORAGE_KEY = "ello-sidebar";
+const sidebarListeners = new Set<() => void>();
+
+function emitSidebar() {
+  for (const listener of sidebarListeners) listener();
+}
+
+function subscribeSidebar(listener: () => void) {
+  sidebarListeners.add(listener);
+  window.addEventListener("storage", listener);
+  return () => {
+    sidebarListeners.delete(listener);
+    window.removeEventListener("storage", listener);
+  };
+}
+
+function sidebarCollapsed() {
+  return window.localStorage.getItem(STORAGE_KEY) === "collapsed";
+}
+
+function sidebarCollapsedOnServer() {
+  return false;
+}
 
 function initials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -45,18 +67,16 @@ export function AppSidebar({
   user: { name: string; email: string };
   notifications?: NotifyItem[];
 }) {
-  const [collapsed, setCollapsed] = useState(false);
-
-  useEffect(() => {
-    setCollapsed(window.localStorage.getItem(STORAGE_KEY) === "collapsed");
-  }, []);
+  const collapsed = useSyncExternalStore(
+    subscribeSidebar,
+    sidebarCollapsed,
+    sidebarCollapsedOnServer,
+  );
 
   function toggle() {
-    setCollapsed((current) => {
-      const next = !current;
-      window.localStorage.setItem(STORAGE_KEY, next ? "collapsed" : "open");
-      return next;
-    });
+    const next = !sidebarCollapsed();
+    window.localStorage.setItem(STORAGE_KEY, next ? "collapsed" : "open");
+    emitSidebar();
   }
 
   return (
