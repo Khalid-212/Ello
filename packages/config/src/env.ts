@@ -16,7 +16,7 @@ const appSchema = databaseSchema.extend({
   BETTER_AUTH_URL: z.string().url().optional(),
   AUTH_EMAIL_FROM: z.string().min(1).optional(),
   AUTH_MAILBOX: z.string().optional(),
-  RESEND_API_KEY: z.string().min(1).optional(),
+  BREVO_API_KEY: z.string().min(1).optional(),
   GOOGLE_CLIENT_ID: z.string().min(1).optional(),
   GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
   VOICE_GATEWAY_URL: z.string().url().optional(),

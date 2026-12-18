@@ -21,12 +21,56 @@ function mailboxFile() {
   return process.env.AUTH_MAILBOX_FILE?.trim() || "";
 }
 
+function readEnv(name: string) {
+  const raw = process.env[name];
+  if (typeof raw !== "string") return "";
+  const trimmed = raw.trim();
+  if (
+    trimmed.length >= 2 &&
+    ((trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+      (trimmed.startsWith("'") && trimmed.endsWith("'")))
+  ) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
+
+function senderAddress(from: string) {
+  const wrapped = from.match(/<([^>]+)>\s*$/);
+  return (wrapped?.[1] ?? from).trim();
+}
+
+function parseSender(from: string) {
+  const wrapped = from.match(/^(.*?)\s*<([^>]+)>\s*$/);
+  if (!wrapped) return { email: from.trim() };
+  const name = wrapped[1].trim().replace(/^["']|["']$/g, "");
+  const email = wrapped[2].trim();
+  return name ? { name, email } : { email };
+}
+
+/** Localhost and `.local` senders are not deliverable. */
+function canDeliverFrom(from: string) {
+  const address = senderAddress(from);
+  const at = address.lastIndexOf("@");
+  if (at <= 0 || at !== address.indexOf("@") || at === address.length - 1) {
+    return false;
+  }
+  if (/\s/.test(address)) return false;
+  const domain = address.slice(at + 1).toLowerCase();
+  if (domain === "localhost" || domain.endsWith(".local")) return false;
+  return domain.includes(".");
+}
+
 function persistEmail(email: AuthEmail) {
   const file = mailboxFile();
   if (!file) return;
-  appendFileSync(/*turbopackIgnore: true*/ file,
-    `${JSON.stringify({ ...email, sentAt: email.sentAt.toISOString() })}\n`,
-  );
+  try {
+    appendFileSync(/*turbopackIgnore: true*/ file,
+      `${JSON.stringify({ ...email, sentAt: email.sentAt.toISOString() })}\n`,
+    );
+  } catch (error) {
+    console.error("[auth-email] Could not persist the local mailbox", error);
+  }
 }
 
 function emailsFromFile(): AuthEmail[] {
@@ -151,34 +195,60 @@ export async function sendAuthEmail(input: {
     });
   }
 
-  const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey) return email;
+  const apiKey = readEnv("BREVO_API_KEY");
+  const from = readEnv("AUTH_EMAIL_FROM");
+  if (!apiKey || !canDeliverFrom(from)) {
+    if (process.env.NODE_ENV === "production") {
+      console.error("[auth-email] Message was not sent", {
+        to: email.to,
+        subject: email.subject,
+        reason: !apiKey
+          ? "BREVO_API_KEY is missing"
+          : "AUTH_EMAIL_FROM must be a sender verified in Brevo",
+      });
+    }
+    return email;
+  }
 
-  const from =
-    process.env.AUTH_EMAIL_FROM?.trim() || "Ello <noreply@ello.local>";
+  const html =
+    input.html ??
+    `<p>${escapeHtml(email.text)}</p>${email.url ? `<p><a href="${escapeHtml(email.url)}">${escapeHtml(email.url)}</a></p>` : ""}`;
+
   try {
-    const response = await fetch("https://api.resend.com/emails", {
+    const response = await fetch("https://api.brevo.com/v3/smtp/email", {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${apiKey}`,
+        "api-key": apiKey,
+        Accept: "application/json",
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from,
-        to: email.to,
+        sender: parseSender(from),
+        to: [{ email: email.to }],
         subject: email.subject,
-        text: email.text,
-        html: input.html ?? `<p>${email.text}</p>${email.url ? `<p><a href="${email.url}">${email.url}</a></p>` : ""}`,
+        htmlContent: html,
+        textContent: email.text,
       }),
     });
-    if (!response.ok && process.env.NODE_ENV !== "production") {
-      console.warn("[auth-email] Resend rejected the message", await response.text());
+    if (!response.ok) {
+      const detail = (await response.text()).slice(0, 500);
+      console.error("[auth-email] Brevo rejected the message", {
+        status: response.status,
+        to: email.to,
+        detail,
+      });
     }
   } catch (error) {
-    if (process.env.NODE_ENV !== "production") {
-      console.warn("[auth-email] Resend send failed", error);
-    }
+    console.error("[auth-email] Brevo send failed", error);
   }
 
   return email;
+}
+
+function escapeHtml(value: string) {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
 }
