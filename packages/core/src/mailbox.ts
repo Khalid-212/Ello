@@ -14,6 +14,7 @@ export type AuthEmail = {
 };
 
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import nodemailer from "nodemailer";
 
 const mailbox: AuthEmail[] = [];
 
@@ -38,14 +39,6 @@ function readEnv(name: string) {
 function senderAddress(from: string) {
   const wrapped = from.match(/<([^>]+)>\s*$/);
   return (wrapped?.[1] ?? from).trim();
-}
-
-function parseSender(from: string) {
-  const wrapped = from.match(/^(.*?)\s*<([^>]+)>\s*$/);
-  if (!wrapped) return { email: from.trim() };
-  const name = wrapped[1].trim().replace(/^["']|["']$/g, "");
-  const email = wrapped[2].trim();
-  return name ? { name, email } : { email };
 }
 
 /** Localhost and `.local` senders are not deliverable. */
@@ -195,16 +188,17 @@ export async function sendAuthEmail(input: {
     });
   }
 
-  const apiKey = readEnv("BREVO_API_KEY");
-  const from = readEnv("AUTH_EMAIL_FROM");
-  if (!apiKey || !canDeliverFrom(from)) {
+  const user = readEnv("SMTP_USER");
+  const pass = readEnv("SMTP_PASS").replaceAll(" ", "");
+  const from = readEnv("AUTH_EMAIL_FROM") || user;
+  if (!user || !pass || !canDeliverFrom(from)) {
     if (process.env.NODE_ENV === "production") {
       console.error("[auth-email] Message was not sent", {
         to: email.to,
         subject: email.subject,
-        reason: !apiKey
-          ? "BREVO_API_KEY is missing"
-          : "AUTH_EMAIL_FROM must be a sender verified in Brevo",
+        reason: !user || !pass
+          ? "SMTP_USER and SMTP_PASS are required"
+          : "AUTH_EMAIL_FROM must be the Gmail address used for SMTP",
       });
     }
     return email;
@@ -213,36 +207,37 @@ export async function sendAuthEmail(input: {
   const html =
     input.html ??
     `<p>${escapeHtml(email.text)}</p>${email.url ? `<p><a href="${escapeHtml(email.url)}">${escapeHtml(email.url)}</a></p>` : ""}`;
+  const port = smtpPort();
 
   try {
-    const response = await fetch("https://api.brevo.com/v3/smtp/email", {
-      method: "POST",
-      headers: {
-        "api-key": apiKey,
-        Accept: "application/json",
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        sender: parseSender(from),
-        to: [{ email: email.to }],
-        subject: email.subject,
-        htmlContent: html,
-        textContent: email.text,
-      }),
+    const transporter = nodemailer.createTransport({
+      host: readEnv("SMTP_HOST") || "smtp.gmail.com",
+      port,
+      secure: port === 465,
+      auth: { user, pass },
     });
-    if (!response.ok) {
-      const detail = (await response.text()).slice(0, 500);
-      console.error("[auth-email] Brevo rejected the message", {
-        status: response.status,
-        to: email.to,
-        detail,
-      });
-    }
+    await transporter.sendMail({
+      from,
+      to: email.to,
+      subject: email.subject,
+      text: email.text,
+      html,
+    });
   } catch (error) {
-    console.error("[auth-email] Brevo send failed", error);
+    console.error(
+      "[auth-email] SMTP send failed",
+      error instanceof Error ? error.message : "unknown error",
+    );
   }
 
   return email;
+}
+
+function smtpPort() {
+  const raw = readEnv("SMTP_PORT");
+  if (!raw) return 587;
+  const port = Number(raw);
+  return Number.isInteger(port) && port > 0 && port < 65536 ? port : 587;
 }
 
 function escapeHtml(value: string) {

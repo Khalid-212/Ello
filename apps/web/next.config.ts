@@ -43,6 +43,7 @@ const nextConfig: NextConfig = {
     "@date-fns/tz",
     "date-fns",
   ],
+  serverExternalPackages: ["nodemailer"],
   outputFileTracingRoot: repoRoot,
   turbopack: {
     root: repoRoot,

@@ -1,29 +1,49 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearMailbox, lastAuthEmailTo, sendAuthEmail } from "./mailbox";
 
-const originalKey = process.env.BREVO_API_KEY;
-const originalFrom = process.env.AUTH_EMAIL_FROM;
+const sendMail = vi.fn();
+const createTransport = vi.fn(() => ({ sendMail }));
 
-function restoreEnv() {
-  if (originalKey === undefined) delete process.env.BREVO_API_KEY;
-  else process.env.BREVO_API_KEY = originalKey;
-  if (originalFrom === undefined) delete process.env.AUTH_EMAIL_FROM;
-  else process.env.AUTH_EMAIL_FROM = originalFrom;
+vi.mock("nodemailer", () => ({
+  default: {
+    createTransport: (...args: unknown[]) => createTransport(...args),
+  },
+}));
+
+const original = {
+  host: process.env.SMTP_HOST,
+  port: process.env.SMTP_PORT,
+  user: process.env.SMTP_USER,
+  pass: process.env.SMTP_PASS,
+  from: process.env.AUTH_EMAIL_FROM,
+};
+
+function restore(name: string, value: string | undefined) {
+  if (value === undefined) delete process.env[name];
+  else process.env[name] = value;
 }
 
+beforeEach(() => {
+  sendMail.mockReset();
+  createTransport.mockClear();
+  sendMail.mockResolvedValue({ messageId: "test" });
+});
+
 afterEach(() => {
-  restoreEnv();
+  restore("SMTP_HOST", original.host);
+  restore("SMTP_PORT", original.port);
+  restore("SMTP_USER", original.user);
+  restore("SMTP_PASS", original.pass);
+  restore("AUTH_EMAIL_FROM", original.from);
   clearMailbox();
-  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
 describe("sendAuthEmail", () => {
-  it("keeps the message for local lookup when Brevo is not configured", async () => {
-    delete process.env.BREVO_API_KEY;
+  it("keeps the message for local lookup when SMTP is not configured", async () => {
+    delete process.env.SMTP_USER;
+    delete process.env.SMTP_PASS;
     delete process.env.AUTH_EMAIL_FROM;
-    const fetchMock = vi.fn();
-    vi.stubGlobal("fetch", fetchMock);
 
     await sendAuthEmail({
       to: "owner@example.test",
@@ -33,19 +53,18 @@ describe("sendAuthEmail", () => {
       kind: "verification",
     });
 
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(createTransport).not.toHaveBeenCalled();
     expect(lastAuthEmailTo("owner@example.test", "verification")?.url).toContain(
       "token=abc",
     );
   });
 
-  it("logs a production error instead of calling Brevo when mail is not configured", async () => {
+  it("logs a production error instead of sending when SMTP is not configured", async () => {
     const previous = process.env.NODE_ENV;
     process.env.NODE_ENV = "production";
-    delete process.env.BREVO_API_KEY;
+    delete process.env.SMTP_USER;
+    delete process.env.SMTP_PASS;
     delete process.env.AUTH_EMAIL_FROM;
-    const fetchMock = vi.fn();
-    vi.stubGlobal("fetch", fetchMock);
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
 
     try {
@@ -59,18 +78,17 @@ describe("sendAuthEmail", () => {
       process.env.NODE_ENV = previous;
     }
 
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(createTransport).not.toHaveBeenCalled();
     expect(error).toHaveBeenCalledWith(
       "[auth-email] Message was not sent",
-      expect.objectContaining({ reason: "BREVO_API_KEY is missing" }),
+      expect.objectContaining({ reason: "SMTP_USER and SMTP_PASS are required" }),
     );
   });
 
-  it("does not call Brevo with a .local sender", async () => {
-    process.env.BREVO_API_KEY = "xkeysib-test";
+  it("does not send with a .local sender", async () => {
+    process.env.SMTP_USER = "owner@gmail.com";
+    process.env.SMTP_PASS = "app-password";
     process.env.AUTH_EMAIL_FROM = "Ello <noreply@ello.local>";
-    const fetchMock = vi.fn();
-    vi.stubGlobal("fetch", fetchMock);
 
     await sendAuthEmail({
       to: "owner@example.test",
@@ -79,14 +97,15 @@ describe("sendAuthEmail", () => {
       kind: "verification",
     });
 
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(createTransport).not.toHaveBeenCalled();
   });
 
-  it("posts to Brevo with a quoted key and a verified from address", async () => {
-    process.env.BREVO_API_KEY = '"xkeysib-test"';
-    process.env.AUTH_EMAIL_FROM = '"Ello <noreply@mail.example>"';
-    const fetchMock = vi.fn(async () => new Response("{}", { status: 201 }));
-    vi.stubGlobal("fetch", fetchMock);
+  it("sends through Gmail SMTP with a quoted app password", async () => {
+    process.env.SMTP_USER = '"owner@gmail.com"';
+    process.env.SMTP_PASS = '"abcd efgh ijkl mnop"';
+    process.env.AUTH_EMAIL_FROM = '"Ello <owner@gmail.com>"';
+    delete process.env.SMTP_HOST;
+    delete process.env.SMTP_PORT;
 
     await sendAuthEmail({
       to: "owner@example.test",
@@ -96,27 +115,30 @@ describe("sendAuthEmail", () => {
       kind: "verification",
     });
 
-    expect(fetchMock).toHaveBeenCalledOnce();
-    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(url).toBe("https://api.brevo.com/v3/smtp/email");
-    expect(new Headers(init.headers).get("api-key")).toBe("xkeysib-test");
-    const body = JSON.parse(String(init.body));
-    expect(body.sender).toEqual({
-      name: "Ello",
-      email: "noreply@mail.example",
+    expect(createTransport).toHaveBeenCalledWith({
+      host: "smtp.gmail.com",
+      port: 587,
+      secure: false,
+      auth: { user: "owner@gmail.com", pass: "abcdefghijklmnop" },
     });
-    expect(body.to).toEqual([{ email: "owner@example.test" }]);
-    expect(body.textContent).toBe("Confirm your email");
-    expect(body.htmlContent).toContain("token=abc&amp;callbackURL=%2Fdashboard");
+    expect(sendMail).toHaveBeenCalledOnce();
+    const message = sendMail.mock.calls[0]?.[0] as {
+      from: string;
+      to: string;
+      html: string;
+      text: string;
+    };
+    expect(message.from).toBe("Ello <owner@gmail.com>");
+    expect(message.to).toBe("owner@example.test");
+    expect(message.text).toBe("Confirm your email");
+    expect(message.html).toContain("token=abc&amp;callbackURL=%2Fdashboard");
   });
 
-  it("still resolves when Brevo rejects the message", async () => {
-    process.env.BREVO_API_KEY = "xkeysib-test";
-    process.env.AUTH_EMAIL_FROM = "Ello <noreply@mail.example>";
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => new Response("sender is not valid", { status: 400 })),
-    );
+  it("still resolves when SMTP rejects the message", async () => {
+    process.env.SMTP_USER = "owner@gmail.com";
+    process.env.SMTP_PASS = "app-password";
+    process.env.AUTH_EMAIL_FROM = "Ello <owner@gmail.com>";
+    sendMail.mockRejectedValue(new Error("Invalid login"));
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
 
     const sent = await sendAuthEmail({
@@ -127,6 +149,6 @@ describe("sendAuthEmail", () => {
     });
 
     expect(sent.to).toBe("owner@example.test");
-    expect(error).toHaveBeenCalled();
+    expect(error).toHaveBeenCalledWith("[auth-email] SMTP send failed", "Invalid login");
   });
 });
