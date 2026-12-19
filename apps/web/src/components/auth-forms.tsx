@@ -46,11 +46,13 @@ export function AuthForms({
           name: name || email.split("@")[0],
           callbackURL: nextPath,
         });
-        if (signUpError?.message && isPasswordError(signUpError.message)) {
-          setError(signUpError.message);
+        if (signUpError) {
+          setError(
+            signUpError.message || "Unable to create that account.",
+          );
           return;
         }
-        router.push("/verify-email");
+        router.push(`/verify-email?email=${encodeURIComponent(email)}`);
         return;
       }
 

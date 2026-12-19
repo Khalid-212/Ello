@@ -52,7 +52,14 @@ test("sign up, verify, create business, invite, staff login", async ({
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible({
     timeout: 15_000,
   });
+  await expect(page).toHaveURL(new RegExp(`/verify-email\\?email=${encodeURIComponent(ownerEmail)}`));
 
+  const firstVerify = await capturedEmail(page, ownerEmail, "verification");
+  expect(firstVerify.url).toBeTruthy();
+  await page.getByRole("button", { name: "Resend verification email" }).click();
+  await expect(
+    page.getByText("If that address still needs verification, we sent another link."),
+  ).toBeVisible();
   const verify = await capturedEmail(page, ownerEmail, "verification");
   expect(verify.url).toBeTruthy();
   await page.goto(verify.url!);

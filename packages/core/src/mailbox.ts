@@ -191,14 +191,20 @@ export async function sendAuthEmail(input: {
   const user = readEnv("SMTP_USER");
   const pass = readEnv("SMTP_PASS").replaceAll(" ", "");
   const from = readEnv("AUTH_EMAIL_FROM") || user;
-  if (!user || !pass || !canDeliverFrom(from)) {
+  const host = readEnv("SMTP_HOST") || "smtp.gmail.com";
+  const gmailFromMismatch =
+    host === "smtp.gmail.com" &&
+    senderAddress(from).toLowerCase() !== user.toLowerCase();
+  if (!user || !pass || !canDeliverFrom(from) || gmailFromMismatch) {
     if (process.env.NODE_ENV === "production") {
       console.error("[auth-email] Message was not sent", {
         to: email.to,
         subject: email.subject,
         reason: !user || !pass
           ? "SMTP_USER and SMTP_PASS are required"
-          : "AUTH_EMAIL_FROM must be the Gmail address used for SMTP",
+          : gmailFromMismatch
+            ? "AUTH_EMAIL_FROM must use the same Gmail address as SMTP_USER"
+            : "AUTH_EMAIL_FROM must be the Gmail address used for SMTP",
       });
     }
     return email;

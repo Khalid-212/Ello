@@ -92,6 +92,25 @@ describe("authentication and teams", () => {
     expect(result.ok).toBe(false);
   });
 
+  it("O1 resends a verification email for an unverified account", async () => {
+    const email = await uniqueEmail("resend");
+    await signUp(auth, email);
+    const first = lastAuthEmailTo(email, "verification");
+    expect(first?.url).toBeTruthy();
+
+    const response = await auth.api.sendVerificationEmail({
+      body: { email, callbackURL: "/dashboard" },
+      asResponse: true,
+    });
+    expect(response.ok).toBe(true);
+
+    const second = lastAuthEmailTo(email, "verification");
+    expect(second?.url).toBeTruthy();
+    expect(second?.sentAt.getTime()).toBeGreaterThanOrEqual(
+      first!.sentAt.getTime(),
+    );
+  });
+
   it("O1 lets unverified users sign in but not create a business", async () => {
     const email = await uniqueEmail("unverified");
     const headers = await signUp(auth, email);

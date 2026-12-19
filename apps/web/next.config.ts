@@ -5,8 +5,24 @@ import dotenv from "dotenv";
 
 const repoRoot = path.resolve(__dirname, "../..");
 // Prefer the repo .env over a stale shell export so editing RETELL_* and restarting
-// actually picks up the new values.
+// actually picks up the new values. Playwright sets AUTH_MAILBOX=1 and its own
+// database / auth URL; keep those so e2e is not pointed at localhost:3000.
+const playwrightEnv =
+  process.env.AUTH_MAILBOX === "1"
+    ? {
+        AUTH_MAILBOX: process.env.AUTH_MAILBOX,
+        AUTH_MAILBOX_FILE: process.env.AUTH_MAILBOX_FILE,
+        BETTER_AUTH_URL: process.env.BETTER_AUTH_URL,
+        DATABASE_URL: process.env.DATABASE_URL,
+        DIRECT_URL: process.env.DIRECT_URL,
+      }
+    : null;
 dotenv.config({ path: path.join(repoRoot, ".env"), override: true });
+if (playwrightEnv) {
+  for (const [key, value] of Object.entries(playwrightEnv)) {
+    if (value) process.env[key] = value;
+  }
+}
 
 /**
  * Vercel looks for `.next` in the project root. This project is still rooted

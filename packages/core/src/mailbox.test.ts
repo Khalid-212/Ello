@@ -85,6 +85,22 @@ describe("sendAuthEmail", () => {
     );
   });
 
+  it("does not send Gmail SMTP when From is a different address", async () => {
+    process.env.SMTP_USER = "owner@gmail.com";
+    process.env.SMTP_PASS = "app-password";
+    process.env.AUTH_EMAIL_FROM = "Ello <other@gmail.com>";
+    delete process.env.SMTP_HOST;
+
+    await sendAuthEmail({
+      to: "owner@example.test",
+      subject: "Verify your Ello email",
+      text: "Confirm your email",
+      kind: "verification",
+    });
+
+    expect(createTransport).not.toHaveBeenCalled();
+  });
+
   it("does not send with a .local sender", async () => {
     process.env.SMTP_USER = "owner@gmail.com";
     process.env.SMTP_PASS = "app-password";
