@@ -38,6 +38,7 @@ test("campaign wizard checks consent and does not dial", async ({ page }) => {
   await page.getByLabel("State").fill("TX");
   await page.getByLabel("ZIP").fill("78704");
   await page.getByRole("button", { name: "Create business" }).click();
+  await expect(page).toHaveURL(/\/dashboard/);
   await expect(page.getByRole("heading", { name: "Little Cuts" })).toBeVisible();
 
   await page.getByRole("link", { name: "Contacts" }).click();

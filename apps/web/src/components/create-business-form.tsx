@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
+import { useRouter } from "next/navigation";
+import { useActionState, useEffect } from "react";
 import {
   createBusinessAction,
   type ActionState,
@@ -17,10 +18,18 @@ export function CreateBusinessForm({
   emailVerified: boolean;
   timezones: readonly string[];
 }) {
+  const router = useRouter();
   const [state, action, pending] = useActionState(createBusinessAction, INITIAL);
   const timezone = timezones.includes(defaultTimezone)
     ? defaultTimezone
     : "America/Chicago";
+  const leaving = state.redirectTo === "/dashboard";
+
+  useEffect(() => {
+    if (!leaving) return;
+    router.replace("/dashboard");
+    router.refresh();
+  }, [leaving, router]);
 
   return (
     <form className="auth-form" action={action}>
@@ -74,8 +83,12 @@ export function CreateBusinessForm({
         </label>
       </div>
       {state.error ? <p className="form-error">{state.error}</p> : null}
-      <button className="answer" type="submit" disabled={pending || !emailVerified}>
-        {pending ? "Creating" : "Create business"}
+      <button
+        className="answer"
+        type="submit"
+        disabled={pending || leaving || !emailVerified}
+      >
+        {pending || leaving ? "Creating" : "Create business"}
       </button>
     </form>
   );

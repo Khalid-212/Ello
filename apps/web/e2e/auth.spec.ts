@@ -73,6 +73,7 @@ test("sign up, verify, create business, invite, staff login", async ({
   await page.getByLabel("ZIP").fill("78704");
   await page.getByRole("button", { name: "Create business" }).click();
 
+  await expect(page).toHaveURL(/\/dashboard/);
   await expect(page.getByRole("heading", { name: "Cedar Hill Dental" })).toBeVisible();
 
   await page.getByRole("link", { name: "Team" }).click();

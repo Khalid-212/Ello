@@ -32,6 +32,9 @@
   Preview, local, and CI builds still skip migrate.
 - Verify-email can resend the verification link. Signup now stays on the form
   when account creation fails.
+- After creating a business, the app now opens the dashboard even if the
+  server-action redirect is ignored. Users who already have a business are
+  sent from onboarding to the dashboard.
 
 ## Completed *(required)*
 - Repository onboarding (`REPOSITORY_OVERVIEW.md`, 2026-12-07).

@@ -1,4 +1,10 @@
-import { US_TIMEZONES } from "@ello/core";
+import { redirect } from "next/navigation";
+import {
+  US_TIMEZONES,
+  activeOrganizationId,
+  firstOrganizationIdForUser,
+  getTenantContextForUser,
+} from "@ello/core";
 import { AuthFrame } from "@/components/auth-frame";
 import { CreateBusinessForm } from "@/components/create-business-form";
 import { SignOutButton } from "@/components/auth-forms";
@@ -8,6 +14,14 @@ export const instant = false;
 
 export default async function OnboardingPage() {
   const session = await requireUser();
+  const organizationId =
+    activeOrganizationId(session) ??
+    (await firstOrganizationIdForUser(session.user.id));
+  if (organizationId) {
+    const ctx = await getTenantContextForUser(session.user.id, organizationId);
+    if (ctx) redirect("/dashboard");
+  }
+
   return (
     <AuthFrame>
       <main className="auth-shell">

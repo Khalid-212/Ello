@@ -1,11 +1,12 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createBusinessForOwner, orgApi } from "@ello/core";
 import { auth } from "@/lib/auth";
 
-export type ActionState = { error?: string };
+export type ActionState = { error?: string; redirectTo?: "/dashboard" };
 
 function messageOf(error: unknown) {
   if (error instanceof Error && error.message) return error.message;
@@ -29,7 +30,9 @@ export async function createBusinessAction(
   } catch (error) {
     return { error: messageOf(error) };
   }
-  redirect("/dashboard");
+  revalidatePath("/dashboard");
+  revalidatePath("/onboarding");
+  return { redirectTo: "/dashboard" };
 }
 
 export async function switchBusinessAction(formData: FormData) {
