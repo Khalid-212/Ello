@@ -15,6 +15,7 @@ export type AuthEmail = {
 
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import nodemailer from "nodemailer";
+import { appBaseUrl } from "./base-url";
 
 const mailbox: AuthEmail[] = [];
 
@@ -104,12 +105,6 @@ function kindFromSubject(subject: string): AuthEmailKind {
   if (lower.includes("reset") || lower.includes("password")) return "reset";
   if (lower.includes("invit")) return "invitation";
   return "other";
-}
-
-function appBaseUrl() {
-  return (
-    process.env.BETTER_AUTH_URL?.replace(/\/$/, "") || "http://localhost:3000"
-  );
 }
 
 export async function lookupAuthEmail(to: string, kind?: AuthEmailKind) {
@@ -222,12 +217,19 @@ export async function sendAuthEmail(input: {
       secure: port === 465,
       auth: { user, pass },
     });
-    await transporter.sendMail({
+    const info = await transporter.sendMail({
       from,
       to: email.to,
       subject: email.subject,
       text: email.text,
       html,
+    });
+    console.info("[auth-email] SMTP accepted", {
+      to: email.to,
+      subject: email.subject,
+      messageId: info.messageId,
+      accepted: info.accepted.length,
+      rejected: info.rejected.length,
     });
   } catch (error) {
     console.error(

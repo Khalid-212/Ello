@@ -26,7 +26,7 @@ function restore(name: string, value: string | undefined) {
 beforeEach(() => {
   sendMail.mockReset();
   createTransport.mockClear();
-  sendMail.mockResolvedValue({ messageId: "test" });
+  sendMail.mockResolvedValue({ messageId: "test", accepted: ["x"], rejected: [] });
 });
 
 afterEach(() => {

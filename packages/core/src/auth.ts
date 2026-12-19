@@ -4,6 +4,7 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { organization } from "better-auth/plugins";
 import { haveIBeenPwned } from "better-auth/plugins/haveibeenpwned";
 import { prisma } from "@ello/db";
+import { appBaseUrl, trustedAppOrigins } from "./base-url";
 import { sendAuthEmail } from "./mailbox";
 import { allocateBusinessSlug, countOwners } from "./membership";
 import { createBusinessWithDefaults } from "./business";
@@ -29,12 +30,6 @@ function googleProviders() {
   return {
     google: { clientId, clientSecret },
   };
-}
-
-function appBaseUrl() {
-  return (
-    process.env.BETTER_AUTH_URL?.replace(/\/$/, "") || "http://localhost:3000"
-  );
 }
 
 function invitationUrl(invitationId: string) {
@@ -122,7 +117,7 @@ export function createElloAuth(options: CreateElloAuthOptions = {}) {
     appName: "Ello",
     secret,
     baseURL: options.baseURL ?? appBaseUrl(),
-    trustedOrigins: [options.baseURL ?? appBaseUrl()],
+    trustedOrigins: options.baseURL ? [options.baseURL] : trustedAppOrigins(),
     database: prismaAdapter(prisma, {
       provider: "postgresql",
     }),
