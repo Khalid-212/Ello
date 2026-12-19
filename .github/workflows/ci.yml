@@ -41,6 +41,7 @@ jobs:
       - run: npm ci
       - run: npm run db:generate
       - run: npm run db:deploy
+      - run: node --test scripts/migrate-if-production.test.mjs
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test

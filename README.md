@@ -41,7 +41,7 @@ Open [http://localhost:3000](http://localhost:3000). Demo call: `/receptionist`.
 | Script | What it does |
 | --- | --- |
 | `npm run dev` | Web (3000) + voice gateway (8787) |
-| `npm run build` | Production build of the web app (does **not** migrate or seed) |
+| `npm run build` | Production build of the web app. Vercel production builds apply pending migrations first. Does **not** seed. |
 | `npm start` | Production server after `build` |
 | `npm run lint` | ESLint for the web app |
 | `npm run typecheck` | `tsc --noEmit` in every workspace |

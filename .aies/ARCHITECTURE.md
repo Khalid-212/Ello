@@ -247,10 +247,10 @@ tracked as a launch gate.
   lets active calls finish, up to a drain timeout. **DB:** Neon (pooled
   `DATABASE_URL` for apps, `DIRECT_URL` for migrations — the current setup already
   supports this split).
-- **Release:** CI runs lint, typecheck, unit/integration tests and builds. Migrations
-  run as a separate, explicit deploy step, not inside `next build` (today's build
-  script migrates and seeds; that is removed). Production deploys and production
-  migrations require explicit approval (per `30-risk-and-approval`).
+- **Release:** CI runs lint, typecheck, unit/integration tests and builds. Vercel
+  production builds run `prisma migrate deploy` before `next build`. Preview, local,
+  and CI builds do not migrate. Seed stays a separate command. Production deploys
+  still require explicit approval (per `30-risk-and-approval`).
 - **Secrets:** host secret stores only; env validated at boot with zod (fail fast with
   a clear message, not at module import). No secrets in the repo; `.env.example` is
   kept current.

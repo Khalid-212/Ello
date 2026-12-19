@@ -1,6 +1,6 @@
 # Project Status — Ello
 
-**Last updated:** 2026-12-14
+**Last updated:** 2026-12-19
 
 ## Decisions 2026-12-11
 - Scope change: outbound AI calling campaigns (Texta subscribers, offers) pulled
@@ -28,6 +28,9 @@
 ## Current work *(required)*
 - Part C `[~]`: wizard, compliance gate, fake outbound, voicemail retries,
   `opt_out`, and outcome export are built. Live Retell dials remain gated.
+- Vercel production builds now apply pending Prisma migrations before `next build`.
+  Preview, local, and CI builds still skip migrate. The live database is unchanged
+  until the next production deploy.
 
 ## Completed *(required)*
 - Repository onboarding (`REPOSITORY_OVERVIEW.md`, 2026-12-07).
