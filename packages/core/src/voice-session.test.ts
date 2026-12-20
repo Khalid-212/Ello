@@ -37,7 +37,9 @@ async function shop() {
       name: "Oil change",
       description: "Oil and filter",
       durationMinutes: 45,
-      priceFromCents: 4900,
+      kind: "BOOKABLE",
+      priceKind: "FROM",
+      priceCents: 4900,
       sortOrder: 1,
     },
   });

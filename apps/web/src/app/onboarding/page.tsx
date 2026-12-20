@@ -3,40 +3,54 @@ import {
   US_TIMEZONES,
   activeOrganizationId,
   firstOrganizationIdForUser,
+  getBusinessForTenant,
+  getSetupStatus,
   getTenantContextForUser,
+  listOfferingsForTenant,
 } from "@ello/core";
 import { AuthFrame } from "@/components/auth-frame";
-import { CreateBusinessForm } from "@/components/create-business-form";
+import { SetupWizard } from "@/components/setup-wizard";
 import { SignOutButton } from "@/components/auth-forms";
 import { requireUser } from "@/lib/session";
 
 export const instant = false;
 
-export default async function OnboardingPage() {
+export default async function OnboardingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ step?: string }>;
+}) {
   const session = await requireUser();
+  const { step } = await searchParams;
   const organizationId =
     activeOrganizationId(session) ??
     (await firstOrganizationIdForUser(session.user.id));
+
+  let business = null;
+  let offerings: Awaited<ReturnType<typeof listOfferingsForTenant>> = [];
+  let setup = null;
+
   if (organizationId) {
     const ctx = await getTenantContextForUser(session.user.id, organizationId);
-    if (ctx) redirect("/dashboard");
+    if (ctx) {
+      business = await getBusinessForTenant(ctx);
+      offerings = await listOfferingsForTenant(ctx);
+      setup = await getSetupStatus(ctx);
+      if (setup?.complete) redirect("/dashboard");
+    }
   }
 
   return (
     <AuthFrame>
-      <main className="auth-shell">
-        <h1>Create your business</h1>
-        <p className="home-copy">
-          This makes you the owner and sets weekday hours to 9–5 with a starter
-          agent greeting.
-        </p>
-        <CreateBusinessForm
-          defaultTimezone="America/Chicago"
-          emailVerified={session.user.emailVerified}
-          timezones={US_TIMEZONES}
-        />
-        <SignOutButton />
-      </main>
+      <SetupWizard
+        emailVerified={session.user.emailVerified}
+        timezones={US_TIMEZONES}
+        business={business}
+        offerings={offerings}
+        setup={setup}
+        requestedStep={step}
+      />
+      <SignOutButton />
     </AuthFrame>
   );
 }

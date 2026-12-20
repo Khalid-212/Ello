@@ -52,6 +52,12 @@ export type NotifyItem = {
   href?: string;
 };
 
+export type SetupNotice = {
+  missing: Array<{ id: string; label: string; href: string }>;
+  done: number;
+  total: number;
+};
+
 export function AppSidebar({
   businessName,
   businesses,
@@ -59,6 +65,7 @@ export function AppSidebar({
   role,
   user,
   notifications = [],
+  setup = null,
 }: {
   businessName: string;
   businesses: Array<{ id: string; name: string }>;
@@ -66,6 +73,7 @@ export function AppSidebar({
   role: string;
   user: { name: string; email: string };
   notifications?: NotifyItem[];
+  setup?: SetupNotice | null;
 }) {
   const collapsed = useSyncExternalStore(
     subscribeSidebar,
@@ -124,6 +132,31 @@ export function AppSidebar({
       </div>
       <SidebarNav collapsed={collapsed} />
       <div className="sidebar-foot">
+        {setup && setup.missing.length > 0 ? (
+          <details className="sidebar-setup">
+            <summary title={collapsed ? "Finish setup" : undefined}>
+              <span className="sidebar-label">Finish setup</span>
+              <em className="notify-count">
+                {setup.done}/{setup.total}
+              </em>
+            </summary>
+            <div className="sidebar-notify-panel">
+              <p>
+                {setup.done} of {setup.total} setup steps are done.
+              </p>
+              <ul className="notify-list">
+                {setup.missing.map((step) => (
+                  <li key={step.id}>
+                    <Link href={step.href}>
+                      <strong>{step.label}</strong>
+                      <span>Add this so callers get the right answer.</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </details>
+        ) : null}
         <details className="sidebar-notify">
           <summary title={collapsed ? "Notifications" : undefined}>
             <BellIcon />

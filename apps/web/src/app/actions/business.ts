@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { createBusinessForOwner, orgApi } from "@ello/core";
 import { auth } from "@/lib/auth";
 
-export type ActionState = { error?: string; redirectTo?: "/dashboard" };
+export type ActionState = { error?: string; redirectTo?: "/onboarding" };
 
 function messageOf(error: unknown) {
   if (error instanceof Error && error.message) return error.message;
@@ -26,13 +26,14 @@ export async function createBusinessAction(
       city: String(formData.get("city") ?? ""),
       region: String(formData.get("region") ?? ""),
       postalCode: String(formData.get("postalCode") ?? ""),
+      about: String(formData.get("about") ?? ""),
     });
   } catch (error) {
     return { error: messageOf(error) };
   }
   revalidatePath("/dashboard");
   revalidatePath("/onboarding");
-  return { redirectTo: "/dashboard" };
+  return { redirectTo: "/onboarding" };
 }
 
 export async function switchBusinessAction(formData: FormData) {

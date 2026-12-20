@@ -240,6 +240,12 @@ export async function createBusinessForOwner(
   }
   const phone = parseUsE164(input.phone);
   if (!phone.ok) throw new Error(phone.error);
+  const addressLine1 = input.addressLine1.trim();
+  const city = input.city.trim();
+  const postalCode = input.postalCode.trim();
+  if (!addressLine1 || !city || !postalCode) {
+    throw new Error("Street, city, and ZIP are required.");
+  }
 
   const slug = await allocateBusinessSlug(name);
 
@@ -264,10 +270,10 @@ export async function createBusinessForOwner(
       slug,
       timezone: input.timezone,
       phone: phone.e164,
-      addressLine1: input.addressLine1.trim(),
-      city: input.city.trim(),
+      addressLine1,
+      city,
       region: input.region?.trim() || undefined,
-      postalCode: input.postalCode.trim(),
+      postalCode,
       email: input.email?.trim() || session.user.email,
       about: input.about?.trim() || undefined,
     });

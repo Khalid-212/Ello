@@ -71,10 +71,21 @@ test("sign up, verify, create business, invite, staff login", async ({
   await page.getByLabel("City").fill("Austin");
   await page.getByLabel("State").fill("TX");
   await page.getByLabel("ZIP").fill("78704");
-  await page.getByRole("button", { name: "Create business" }).click();
-
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { name: "Confirm opening hours" })).toBeVisible();
+  await page.getByRole("button", { name: "Save opening hours" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Add what callers can ask about" }),
+  ).toBeVisible();
+  await page.getByLabel("Name").fill("Checkup");
+  await page.getByLabel("Description").fill("Routine visit");
+  await page.getByLabel("Starting price (USD)").fill("89");
+  await page.getByRole("button", { name: "Add offering" }).click();
+  await expect(page.getByRole("heading", { name: "Booking settings" })).toBeVisible();
+  await page.getByRole("button", { name: "Save booking settings" }).click();
   await expect(page).toHaveURL(/\/dashboard/);
   await expect(page.getByRole("heading", { name: "Cedar Hill Dental" })).toBeVisible();
+  await expect(page.getByText("Finish setup")).toHaveCount(0);
 
   await page.getByRole("link", { name: "Team" }).click();
   await page.getByLabel("Email").fill(staffEmail);

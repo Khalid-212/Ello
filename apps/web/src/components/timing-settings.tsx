@@ -13,6 +13,7 @@ export function TimingSettings({
   defaultInterruption,
   min = 0.5,
   max = 1,
+  disabled = false,
 }: {
   initialResponsiveness: number | null;
   initialInterruption: number | null;
@@ -20,6 +21,7 @@ export function TimingSettings({
   defaultInterruption: number;
   min?: number;
   max?: number;
+  disabled?: boolean;
 }) {
   const [responsiveness, setResponsiveness] = useState(
     initialResponsiveness ?? defaultResponsiveness,
@@ -77,6 +79,7 @@ export function TimingSettings({
           max={max}
           step={0.01}
           value={responsiveness}
+          disabled={disabled}
           onChange={(event) => setResponsiveness(Number(event.target.value))}
         />
       </label>
@@ -96,6 +99,7 @@ export function TimingSettings({
           max={max}
           step={0.01}
           value={interruption}
+          disabled={disabled}
           onChange={(event) => setInterruption(Number(event.target.value))}
         />
       </label>
@@ -104,7 +108,7 @@ export function TimingSettings({
         <button
           type="button"
           className="answer"
-          disabled={pending}
+          disabled={pending || disabled}
           onClick={save}
         >
           {pending ? "Saving…" : "Save timings"}
@@ -112,7 +116,7 @@ export function TimingSettings({
         <button
           type="button"
           className="ghost-link"
-          disabled={pending}
+          disabled={pending || disabled}
           onClick={() => {
             setResponsiveness(defaultResponsiveness);
             setInterruption(defaultInterruption);

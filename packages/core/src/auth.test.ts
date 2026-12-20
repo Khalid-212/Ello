@@ -118,6 +118,21 @@ describe("authentication and teams", () => {
     await expect(created).rejects.toThrow(/verify your email/i);
   });
 
+  it("does not create a business without street, city, and ZIP", async () => {
+    const email = await uniqueEmail("nolocation");
+    await signUp(auth, email);
+    const headers = await verifyEmail(auth, email);
+    await expect(
+      createBusinessForOwner(auth, headers, {
+        ...shopInput,
+        addressLine1: "  ",
+        city: "",
+        postalCode: "",
+      }),
+    ).rejects.toThrow(/Street, city, and ZIP/);
+    expect(await prisma.business.count()).toBe(0);
+  });
+
   it("O1–O2 verifies email, creates a business as owner, and seeds hours plus agent", async () => {
     const email = await uniqueEmail("owner");
     await signUp(auth, email);

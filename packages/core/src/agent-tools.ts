@@ -11,9 +11,9 @@ import {
 import {
   currentAgentConfig,
   formatOpeningHours,
-  formatPriceFromCents,
   getBusinessForTenant,
 } from "./business";
+import { formatOfferingPrice } from "./catalog";
 import {
   appendCallEvent,
   applyCallOutcome,
@@ -155,13 +155,13 @@ export function buildAgentToolDeclarations(
     {
       name: "list_services",
       description:
-        "Call when the caller asks what services you offer, prices, or durations. Returns the live service list.",
+        "Call when the caller asks what this business offers, including bookable services, visits, menu items, prices, or durations. Returns the live offering list.",
       parameters: { type: Type.OBJECT, properties: {} },
     },
     {
       name: "get_service_info",
       description:
-        "Call for details on one service once you know its slug from list_services.",
+        "Call for details on one offering once you know its slug from list_services.",
       parameters: {
         type: Type.OBJECT,
         properties: {
@@ -176,7 +176,7 @@ export function buildAgentToolDeclarations(
     {
       name: "check_availability",
       description:
-        "Check open appointment slots for a service on a given date (YYYY-MM-DD).",
+        "Check open appointment slots for a bookable offering on a given date (YYYY-MM-DD). Information-only items cannot be booked.",
       parameters: {
         type: Type.OBJECT,
         properties: {
@@ -423,9 +423,13 @@ async function runNamedTool(
           slug: service.slug,
           name: service.name,
           description: service.description,
+          kind: service.kind,
+          bookable: service.kind === "BOOKABLE",
           durationMinutes: service.durationMinutes,
-          priceFrom: formatPriceFromCents(
-            service.priceFromCents,
+          priceKind: service.priceKind,
+          price: formatOfferingPrice(
+            service.priceKind,
+            service.priceCents,
             business.currency,
           ),
         })),
@@ -442,9 +446,13 @@ async function runNamedTool(
         slug: service.slug,
         name: service.name,
         description: service.description,
+        kind: service.kind,
+        bookable: service.kind === "BOOKABLE",
         durationMinutes: service.durationMinutes,
-        priceFrom: formatPriceFromCents(
-          service.priceFromCents,
+        priceKind: service.priceKind,
+        price: formatOfferingPrice(
+          service.priceKind,
+          service.priceCents,
           business.currency,
         ),
       };

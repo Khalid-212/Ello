@@ -1,6 +1,6 @@
 import {
+  formatOfferingPrice,
   formatOpeningHours,
-  formatPriceFromCents,
   getStaffDashboard,
 } from "@ello/core";
 import { BookingsTable } from "@/components/desk-sections";
@@ -52,7 +52,7 @@ export default async function BookingsPage() {
       <section className="sheet sheet-split">
         <section className="sheet-section">
           <div className="panel-head">
-            <h2>Services</h2>
+            <h2>Offerings</h2>
             <span className="panel-note">{business.services.length} active</span>
           </div>
           <ul className="service-list">
@@ -63,10 +63,14 @@ export default async function BookingsPage() {
                   <p>{service.description}</p>
                 </div>
                 <span>
-                  {service.durationMinutes} min
-                  {service.priceFromCents != null
-                    ? ` · from ${formatPriceFromCents(service.priceFromCents, business.currency)}`
-                    : ""}
+                  {service.kind === "BOOKABLE" && service.durationMinutes != null
+                    ? `${service.durationMinutes} min · `
+                    : "Info · "}
+                  {formatOfferingPrice(
+                    service.priceKind,
+                    service.priceCents,
+                    business.currency,
+                  )}
                 </span>
               </li>
             ))}

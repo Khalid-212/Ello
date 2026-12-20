@@ -37,7 +37,8 @@ export type BookingErrorCode =
   | "INVALID_NAME"
   | "NOT_FOUND"
   | "PHONE_MISMATCH"
-  | "NOT_ACTIVE";
+  | "NOT_ACTIVE"
+  | "NOT_BOOKABLE";
 
 export type BookingFailure = {
   ok: false;
@@ -106,6 +107,16 @@ async function loadService(ctx: TenantContext, slug: string) {
   return prisma.service.findFirst({
     where: { ...tenantWhere(ctx), slug, active: true },
   });
+}
+
+function bookableDuration(service: {
+  kind: string;
+  durationMinutes: number | null;
+}) {
+  if (service.kind !== "BOOKABLE" || service.durationMinutes == null) {
+    return null;
+  }
+  return service.durationMinutes;
 }
 
 function closureIsoDates(
@@ -205,6 +216,13 @@ export async function getAvailability(
   if (!service) {
     return fail("UNKNOWN_SERVICE", "Unknown or inactive service.");
   }
+  const durationMinutes = bookableDuration(service);
+  if (durationMinutes == null) {
+    return fail(
+      "NOT_BOOKABLE",
+      "That item is information only and cannot be booked.",
+    );
+  }
   if (!isIsoDate(params.date)) {
     return fail("INVALID_DATE", "Date must be YYYY-MM-DD.");
   }
@@ -246,7 +264,7 @@ export async function getAvailability(
         id: service.id,
         slug: service.slug,
         name: service.name,
-        durationMinutes: service.durationMinutes,
+        durationMinutes,
       },
     };
   }
@@ -272,7 +290,7 @@ export async function getAvailability(
         id: service.id,
         slug: service.slug,
         name: service.name,
-        durationMinutes: service.durationMinutes,
+        durationMinutes,
       },
     };
   }
@@ -300,14 +318,14 @@ export async function getAvailability(
 
   for (
     let start = openMinutes;
-    start + service.durationMinutes <= closeMinutes;
+    start + durationMinutes <= closeMinutes;
     start += business.slotIntervalMinutes
   ) {
     const hhmm = minutesToTime(start);
     const startsAt = zonedDateTime(business.timezone, params.date, hhmm);
     if (!startsAt) continue;
     const endsAt = new Date(
-      startsAt.getTime() + service.durationMinutes * 60_000,
+      startsAt.getTime() + durationMinutes * 60_000,
     );
     if (startsAt < earliest) continue;
     const taken = slotCapacityTaken(existing, startsAt, endsAt);
@@ -338,7 +356,7 @@ export async function getAvailability(
       id: service.id,
       slug: service.slug,
       name: service.name,
-      durationMinutes: service.durationMinutes,
+      durationMinutes,
     },
   };
 }
@@ -411,6 +429,13 @@ export async function createBooking(
   if (!service) {
     return fail("UNKNOWN_SERVICE", "Unknown or inactive service.");
   }
+  const durationMinutes = bookableDuration(service);
+  if (durationMinutes == null) {
+    return fail(
+      "NOT_BOOKABLE",
+      "That item is information only and cannot be booked.",
+    );
+  }
 
   const fieldDefs: BookingFieldDef[] = toFieldDefs(business.fieldDefs);
   const fields = validateFieldValues(
@@ -443,7 +468,7 @@ export async function createBooking(
     return fail("INVALID_TIME", "That time is not valid in the business timezone.");
   }
   const endsAt = new Date(
-    startsAt.getTime() + service.durationMinutes * 60_000,
+    startsAt.getTime() + durationMinutes * 60_000,
   );
 
   try {
@@ -631,8 +656,15 @@ export async function rescheduleBooking(
   if (!startsAt) {
     return fail("INVALID_TIME", "That time is not valid in the business timezone.");
   }
+  const rescheduleDuration = bookableDuration(loaded.appointment.service);
+  if (rescheduleDuration == null) {
+    return fail(
+      "NOT_BOOKABLE",
+      "That item is information only and cannot be booked.",
+    );
+  }
   const endsAt = new Date(
-    startsAt.getTime() + loaded.appointment.service.durationMinutes * 60_000,
+    startsAt.getTime() + rescheduleDuration * 60_000,
   );
 
   try {

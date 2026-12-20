@@ -201,10 +201,12 @@ export function formatPriceFromCents(
   currency = "USD",
 ) {
   if (cents == null) return null;
+  const fractionDigits = cents % 100 === 0 ? 0 : 2;
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency,
-    maximumFractionDigits: 0,
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
   }).format(cents / 100);
 }
 

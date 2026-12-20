@@ -37,7 +37,18 @@ test("campaign wizard checks consent and does not dial", async ({ page }) => {
   await page.getByLabel("City").fill("Austin");
   await page.getByLabel("State").fill("TX");
   await page.getByLabel("ZIP").fill("78704");
-  await page.getByRole("button", { name: "Create business" }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { name: "Confirm opening hours" })).toBeVisible();
+  await page.getByRole("button", { name: "Save opening hours" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Add what callers can ask about" }),
+  ).toBeVisible();
+  await page.getByLabel("Name").fill("Kids cut");
+  await page.getByLabel("Description").fill("Haircut for children");
+  await page.getByLabel("Starting price (USD)").fill("35");
+  await page.getByRole("button", { name: "Add offering" }).click();
+  await expect(page.getByRole("heading", { name: "Booking settings" })).toBeVisible();
+  await page.getByRole("button", { name: "Save booking settings" }).click();
   await expect(page).toHaveURL(/\/dashboard/);
   await expect(page.getByRole("heading", { name: "Little Cuts" })).toBeVisible();
 
@@ -49,12 +60,13 @@ test("campaign wizard checks consent and does not dial", async ({ page }) => {
   await expect(page.getByText(/Imported 2/)).toBeVisible();
 
   await page.getByRole("link", { name: "Campaigns" }).click();
-  await page.getByLabel("Name").fill("Spring cut");
+  await expect(page.getByRole("heading", { name: "New campaign" })).toBeVisible();
+  await page.getByRole("textbox", { name: "Name", exact: true }).fill("Spring cut");
   await page.getByLabel("Offer").fill("20% off a first cut");
   await page.getByRole("button", { name: "Create campaign" }).click();
   await expect(page.getByRole("heading", { name: "Spring cut" })).toBeVisible();
-  await expect(page.getByText("Jane")).toBeVisible();
-  await expect(page.getByText("Sam")).toHaveCount(0);
+  await expect(page.getByRole("cell", { name: /Jane/ })).toBeVisible();
+  await expect(page.getByRole("cell", { name: /Sam/ })).toHaveCount(0);
 
   await page.getByRole("button", { name: "Check who can be called" }).click();
   await expect(page.getByText(/1 can be called/)).toBeVisible();

@@ -1,6 +1,6 @@
-import { AppSidebar, type NotifyItem } from "@/components/app-sidebar";
+import { AppSidebar, type NotifyItem, type SetupNotice } from "@/components/app-sidebar";
 
-export type { NotifyItem };
+export type { NotifyItem, SetupNotice };
 
 export function AppShell({
   businessName,
@@ -9,6 +9,7 @@ export function AppShell({
   role,
   user,
   notifications = [],
+  setup = null,
   children,
 }: {
   businessName: string;
@@ -17,6 +18,7 @@ export function AppShell({
   role: string;
   user: { name: string; email: string };
   notifications?: NotifyItem[];
+  setup?: SetupNotice | null;
   children: React.ReactNode;
 }) {
   return (
@@ -28,6 +30,7 @@ export function AppShell({
         role={role}
         user={user}
         notifications={notifications}
+        setup={setup}
       />
       <div className="app-main">{children}</div>
     </div>

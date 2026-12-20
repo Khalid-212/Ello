@@ -6,11 +6,15 @@ import {
   retellSettings,
   setAgentTiming,
 } from "@ello/core";
+import { canEditBusiness } from "@ello/core";
 import { isMemberAccess, requireApiMember } from "@/lib/session";
 
 export async function PATCH(request: NextRequest) {
   const member = await requireApiMember(request);
   if (!isMemberAccess(member)) return member;
+  if (!canEditBusiness(member.role)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
 
   const settings = retellSettings();
   if (!settings) {

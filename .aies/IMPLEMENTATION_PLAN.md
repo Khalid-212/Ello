@@ -4,7 +4,8 @@
 > Detailed acceptance criteria live in `.aies/features/*.md`; parts reference them.
 > **Status:** APPROVED by the owner (2026-12-09), with ADR-0002, 0003 and 0005
 > accepted. Parts 1–5 completed 2026-12-10 (M1 live PSTN still owner-blocked).
-> **No further part is authorized.**
+> **No further part is authorized.** Part 6a was authorized 2026-12-19 and
+> built; the rest of Part 6 remains unauthorized.
 > **v0.3 note (2026-12-09):** Wozena trial recorded in `COMPETITIVE_RESEARCH.md`.
 > Parts 1–10 are unchanged in scope. UX details added to Parts 6–7. A later
 > horizon (outbound + Texta SMS) is listed after Part 10 and is **not** authorized.
@@ -213,6 +214,33 @@ Size guide: S ≈ 1–3 days · M ≈ 3–7 days · L ≈ 1–2 weeks (one devel
   - [ ] Kill the AI mid-call → fallback message + follow-up created.
 - **Risks:** buying numbers costs money (small; owner approves the account);
   real-phone latency (spike); carrier forwarding differences.
+
+### Part 6a — Business catalog, setup wizard & settings  `[x]`  · L
+- **Status 2026-12-20:** authorized 2026-12-19 and built. Spec:
+  `.aies/features/business-catalog-setup.md`. Owner decisions: one offering list
+  (bookable or information-only); mix allowed; prices are fixed, from, or after
+  inspection; Create business becomes the wizard; setup reminder clears when
+  location, hours, and at least one offering are saved; number purchase and
+  go-live stay out of this slice. Null prices migrated to `AFTER_INSPECTION`.
+  The wizard is resumable.
+- **Outcome:** a new owner completes business details, location, hours, and
+  offerings in a wizard, lands on the dashboard, and can edit the same facts in
+  Settings. The agent uses that catalog. A temporary reminder above Notifications
+  points at any missing required step and disappears when setup is complete.
+- **Included features:** business-catalog-setup
+- **Dependencies:** Parts 3–5
+- **Acceptance criteria:** S1–S13 in the feature spec.
+- **Verification:**
+  - [x] Core tests for catalog rules, staff rejection, tenant isolation, and
+    information-only booking rejection.
+  - [x] Playwright auth: sign up → wizard → dashboard, Finish setup gone.
+  - [x] Browser: reminder link, Settings editors, bookings price wording,
+    360 / 768 / 1440 layout.
+  - [ ] Playwright campaign spec still expects `1 can be called`; outside
+    America/Chicago 8:00–21:00 the check returns waiting for calling hours.
+  - [ ] Live Retell call after a catalog edit (S13).
+- **Risks:** schema migration; existing create-business e2e; booking must refuse
+  information-only items.
 
 ### Part 6 — Self-serve onboarding & business settings  `[ ]`  · L
 - **Outcome:** a new business completes a guided setup (details, hours, services,

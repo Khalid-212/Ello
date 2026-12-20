@@ -1,6 +1,6 @@
 # Project Status — Ello
 
-**Last updated:** 2026-12-19
+**Last updated:** 2026-12-20
 
 ## Decisions 2026-12-11
 - Scope change: outbound AI calling campaigns (Texta subscribers, offers) pulled
@@ -20,21 +20,22 @@
 - **Part C authorized (2026-12-14)** — foundations in progress; live dials gated.
 
 ## Next action *(required)*
+- Part 6a is built. Do not start the rest of Part 6 (number purchase, test call,
+  go-live) until that part is authorized.
 - Part C software is in place. Live dials stay off. Enable
   `OUTBOUND_DIALS_ENABLED=1` only after a TCPA review and an explicit approval
-  to place real calls. Do not start Part 6 until it is authorized.
+  to place real calls.
 - Local demo/auth uses Docker Postgres `127.0.0.1:5439`. Run `npm run dev`.
+  Apply pending Prisma migrations on that database only.
 
 ## Current work *(required)*
+- Part 6a `[x]`: setup wizard, catalog offerings, setup reminder, and Settings
+  editors are in place. Live Retell pickup of catalog edits (S13) was not
+  called. State remains optional on the business location.
 - Part C `[~]`: wizard, compliance gate, fake outbound, voicemail retries,
   `opt_out`, and outcome export are built. Live Retell dials remain gated.
 - Vercel production builds now apply pending Prisma migrations before `next build`.
   Preview, local, and CI builds still skip migrate.
-- Verify-email can resend the verification link. Signup now stays on the form
-  when account creation fails.
-- After creating a business, the app now opens the dashboard even if the
-  server-action redirect is ignored. Users who already have a business are
-  sent from onboarding to the dashboard.
 
 ## Completed *(required)*
 - Repository onboarding (`REPOSITORY_OVERVIEW.md`, 2026-12-07).
@@ -61,6 +62,10 @@
   gateway `/telephony` + SIGTERM drain, `TELEPHONY_SECONDS` usage. Seeded Riverside
   line `+15125550142` (provider `fake`). P2, P3, P5, P6, P8 and V3 codec covered
   by tests. P9 deferred to Part 6.
+- Part 6a — Business catalog, setup wizard, and settings (2026-12-20).
+  `/onboarding` is the wizard; Settings edits location, hours, offerings, and
+  booking; the Finish setup reminder sits above Notifications. Catalog migration
+  `20261219120000_business_catalog_setup` is on Docker 5439.
 
 ## Remaining *(required)*
 | Part | Status | Notes |
@@ -70,7 +75,8 @@
 | 3 — Auth, teams, tenant dashboard | `[x]` | Better Auth 1.4.9; auth migration on Docker 5439 only |
 | 4 — Voice gateway & config-driven agent | `[x]` | Own gateway (ADR-0002); browser test calls |
 | 5 — Telephony: real US numbers (M1) | `[x]` | Software path done; live PSTN / Telnyx account / staging `[!]` |
-| 6 — Self-serve onboarding & settings | `[ ]` | Wizard O6–O9; P9 number UI |
+| 6a — Catalog, wizard & settings | `[x]` | Wizard, reminder, Settings, catalog tools; S13 live Retell call not run |
+| 6 — Self-serve onboarding & settings | `[ ]` | Number UI, test call, go live; still unauthorized |
 | 7 — Dashboard ops & notifications (M2) | `[ ]` | D2–D8 |
 | 8 — Integrations framework | `[ ]` | Pilot systems unknown |
 | 9 — Second AI provider & evaluation | `[ ]` | Can run parallel after Part 5 |

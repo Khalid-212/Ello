@@ -20,7 +20,9 @@ const SERVICES = [
     description:
       "Engine oil and filter change. Most cars are in and out within the hour if booked.",
     durationMinutes: 45,
-    priceFromCents: 4900,
+    kind: "BOOKABLE" as const,
+    priceKind: "FROM" as const,
+    priceCents: 4900,
     sortOrder: 1,
   },
   {
@@ -29,7 +31,9 @@ const SERVICES = [
     description:
       "Interim or full service depending on mileage and manufacturer schedule. Includes inspection report.",
     durationMinutes: 150,
-    priceFromCents: 18900,
+    kind: "BOOKABLE" as const,
+    priceKind: "FROM" as const,
+    priceCents: 18900,
     sortOrder: 2,
   },
   {
@@ -38,7 +42,9 @@ const SERVICES = [
     description:
       "Pads, rotors and fluid check. We will call before any extra work if parts are needed.",
     durationMinutes: 60,
-    priceFromCents: 5900,
+    kind: "BOOKABLE" as const,
+    priceKind: "FROM" as const,
+    priceCents: 5900,
     sortOrder: 3,
   },
   {
@@ -47,7 +53,9 @@ const SERVICES = [
     description:
       "Supply and fit common sizes. Price depends on tire brand and size — we confirm before fitting.",
     durationMinutes: 60,
-    priceFromCents: 9900,
+    kind: "BOOKABLE" as const,
+    priceKind: "FROM" as const,
+    priceCents: 9900,
     sortOrder: 4,
   },
   {
@@ -56,7 +64,9 @@ const SERVICES = [
     description:
       "Plug-in diagnostics for warning lights and running faults. Fixed diagnostic fee, then quote for repair.",
     durationMinutes: 75,
-    priceFromCents: 8900,
+    kind: "BOOKABLE" as const,
+    priceKind: "FROM" as const,
+    priceCents: 8900,
     sortOrder: 5,
   },
 ] as const;
@@ -163,6 +173,8 @@ async function insertDemoBusiness() {
         leadTimeMinutes: 60,
         maxDaysAhead: 30,
         concurrentCapacity: 1,
+        hoursConfirmedAt: new Date(),
+        bookingSettingsConfirmedAt: new Date(),
         openingHours: {
           create: WEEKDAYS.map((day) => ({ ...day })),
         },
@@ -221,7 +233,8 @@ async function insertDemoBusiness() {
     if (!oilChange) throw new Error("Missing oil-change service");
 
     const startsAt = nextWeekdayAt(timezone, 9, 30);
-    const endsAt = new Date(startsAt.getTime() + oilChange.durationMinutes * 60_000);
+    const durationMinutes = oilChange.durationMinutes ?? 45;
+    const endsAt = new Date(startsAt.getTime() + durationMinutes * 60_000);
 
     await tx.appointment.create({
       data: {

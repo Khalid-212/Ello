@@ -23,11 +23,11 @@ export function CreateBusinessForm({
   const timezone = timezones.includes(defaultTimezone)
     ? defaultTimezone
     : "America/Chicago";
-  const leaving = state.redirectTo === "/dashboard";
+  const leaving = state.redirectTo === "/onboarding";
 
   useEffect(() => {
     if (!leaving) return;
-    router.replace("/dashboard");
+    router.replace("/onboarding");
     router.refresh();
   }, [leaving, router]);
 
@@ -65,6 +65,10 @@ export function CreateBusinessForm({
         />
       </label>
       <label className="field">
+        <span>About</span>
+        <textarea id="about" name="about" />
+      </label>
+      <label className="field">
         <span>Street</span>
         <input id="addressLine1" name="addressLine1" required />
       </label>
@@ -88,7 +92,7 @@ export function CreateBusinessForm({
         type="submit"
         disabled={pending || leaving || !emailVerified}
       >
-        {pending || leaving ? "Creating" : "Create business"}
+        {pending || leaving ? "Creating" : "Continue"}
       </button>
     </form>
   );

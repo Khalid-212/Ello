@@ -111,7 +111,9 @@ async function shop(name = "Little Cuts") {
       name: "Kids cut",
       description: "Haircut for kids",
       durationMinutes: 30,
-      priceFromCents: 2500,
+      kind: "BOOKABLE",
+      priceKind: "FROM",
+      priceCents: 2500,
       sortOrder: 1,
     },
   });

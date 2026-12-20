@@ -57,6 +57,17 @@ enum FieldType {
   LONGTEXT
 }
 
+enum ServiceKind {
+  BOOKABLE
+  INFO
+}
+
+enum PriceKind {
+  FIXED
+  FROM
+  AFTER_INSPECTION
+}
+
 enum PhoneNumberStatus {
   AVAILABLE
   ASSIGNED
@@ -111,6 +122,8 @@ model Business {
   leadTimeMinutes     Int            @default(60)
   maxDaysAhead        Int            @default(30)
   concurrentCapacity  Int            @default(1)
+  hoursConfirmedAt    DateTime?
+  bookingSettingsConfirmedAt DateTime?
   retellAgentId       String?        @unique
   retellLlmId         String?
   retellSyncHash      String?
@@ -191,17 +204,19 @@ model ClosureDate {
 }
 
 model Service {
-  id              String   @id @default(cuid())
+  id              String      @id @default(cuid())
   businessId      String
   slug            String
   name            String
   description     String
-  durationMinutes Int
-  priceFromCents  Int?
-  active          Boolean  @default(true)
-  sortOrder       Int      @default(0)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  kind            ServiceKind @default(BOOKABLE)
+  durationMinutes Int?
+  priceKind       PriceKind   @default(FROM)
+  priceCents      Int?
+  active          Boolean     @default(true)
+  sortOrder       Int         @default(0)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
 
   business     Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
   appointments Appointment[]

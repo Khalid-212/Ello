@@ -2055,6 +2055,9 @@ select {
   }
 
   .app-shell {
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    max-width: 100%;
     height: auto;
     max-height: none;
     overflow: visible;
@@ -2065,7 +2068,9 @@ select {
     position: sticky;
     top: 0;
     z-index: 20;
-    width: auto;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
     height: auto;
     max-height: none;
     flex-direction: row;
@@ -2073,7 +2078,7 @@ select {
     align-items: center;
     gap: 0.35rem 0.5rem;
     padding: 0.55rem 0.85rem 0.4rem;
-    overflow: hidden;
+    overflow: visible;
     border-right: 0;
     border-bottom: 1px solid var(--line);
     transition: none;
@@ -2084,6 +2089,7 @@ select {
   }
 
   .sidebar-nav a,
+  .sidebar-setup summary,
   .sidebar-notify summary,
   .sidebar-logout {
     min-height: 2rem;
@@ -2111,6 +2117,7 @@ select {
     flex: 1 0 100%;
     flex-direction: row;
     min-width: 0;
+    max-width: 100%;
     overflow-x: auto;
     overflow-y: hidden;
     padding: 0.1rem 0 0.2rem;
@@ -2154,6 +2161,8 @@ select {
   }
 
   .app-main {
+    min-width: 0;
+    max-width: 100%;
     height: auto;
     overflow: visible;
   }
@@ -2288,5 +2297,110 @@ select {
   .service-list li {
     flex-direction: column;
     gap: 0.25rem;
+  }
+}
+
+.form-saved {
+  margin: 0;
+  color: var(--signal);
+  font-size: 0.92rem;
+}
+
+.hours-editor,
+.offering-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.hours-row {
+  display: grid;
+  grid-template-columns: 6.5rem auto 1fr 1fr;
+  gap: 0.55rem;
+  align-items: end;
+}
+
+.hours-row strong {
+  font-size: 0.88rem;
+  padding-bottom: 0.55rem;
+}
+
+.offering-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.offering-card {
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.setup-later {
+  margin: 0.85rem 0 0;
+}
+
+.sidebar-setup {
+  position: relative;
+}
+
+.sidebar-setup summary {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.6rem;
+  padding: 0.5rem 0.8rem;
+  border-radius: 6px;
+  color: var(--sidebar-muted);
+  font-size: 0.95rem;
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+}
+
+.sidebar-setup summary:hover {
+  color: var(--sidebar-text);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.sidebar-setup summary::-webkit-details-marker {
+  display: none;
+}
+
+.sidebar-setup .sidebar-notify-panel {
+  margin-bottom: 0.35rem;
+}
+
+@media (max-width: 900px) {
+  .sidebar-setup .sidebar-notify-panel {
+    left: 0;
+    right: auto;
+    width: min(16rem, calc(100vw - 1.5rem));
+  }
+}
+
+@media (max-width: 760px) {
+  .hours-row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .hours-row strong,
+  .hours-row .check-line {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 901px) {
+  .app-sidebar[data-collapsed="true"] .sidebar-setup summary {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  .app-sidebar[data-collapsed="true"] .sidebar-setup .sidebar-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
   }
 }

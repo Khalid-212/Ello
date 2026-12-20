@@ -1,5 +1,5 @@
 import { headers } from "next/headers";
-import { getOpenFollowUpNotices, orgApi } from "@ello/core";
+import { getOpenFollowUpNotices, getSetupStatus, orgApi } from "@ello/core";
 import { AppShell } from "@/components/app-shell";
 import { auth } from "@/lib/auth";
 import { requirePageMember } from "@/lib/session";
@@ -12,11 +12,12 @@ export default async function ConsoleLayout({
   children: React.ReactNode;
 }) {
   const member = await requirePageMember();
-  const [organizations, notices] = await Promise.all([
+  const [organizations, notices, setup] = await Promise.all([
     orgApi(auth).listOrganizations({
       headers: await headers(),
     }),
     getOpenFollowUpNotices(member.ctx),
+    getSetupStatus(member.ctx),
   ]);
   const businesses = (organizations ?? []).map((org) => ({
     id: org.id,
@@ -38,6 +39,15 @@ export default async function ConsoleLayout({
         detail: item.reason,
         href: item.call?.id ? `/dashboard/calls/${item.call.id}` : "/dashboard",
       }))}
+      setup={
+        setup && !setup.complete
+          ? {
+              missing: setup.missing,
+              done: setup.steps.length - setup.missing.length,
+              total: setup.steps.length,
+            }
+          : null
+      }
     >
       {children}
     </AppShell>
