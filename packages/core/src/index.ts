@@ -16,6 +16,7 @@ export {
   formatOpeningHours,
   formatPriceFromCents,
   getBusinessBySlug,
+  setBusinessStatusBySlug,
   getBusinessForTenant,
   getCallDetail,
   getOpenFollowUpNotices,
@@ -172,6 +173,15 @@ export {
   type OutboundDialRequest,
   type OutboundDialResult,
 } from "./campaigns";
+export {
+  allowPublicCallStart,
+  clientIpFromHeaders,
+  getPublicLine,
+  PUBLIC_CALL_RATE_LIMIT,
+  publicCallTenant,
+  resetPublicCallRateLimit,
+  startPublicWebCall,
+} from "./public-line";
 export {
   LIVE_MODEL,
   RECEPTIONIST_SYSTEM_PROMPT,

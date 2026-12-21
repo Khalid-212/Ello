@@ -148,6 +148,16 @@ export async function createBusinessWithDefaults(input: CreateBusinessInput) {
   };
 }
 
+export async function setBusinessStatusBySlug(
+  slug: string,
+  status: "DRAFT" | "LIVE" | "SUSPENDED",
+) {
+  return prisma.business.update({
+    where: { slug },
+    data: { status },
+  });
+}
+
 export async function getBusinessBySlug(slug: string) {
   return prisma.business.findUnique({
     where: { slug },

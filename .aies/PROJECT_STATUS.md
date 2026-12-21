@@ -20,8 +20,9 @@
 - **Part C authorized (2026-12-14)** — foundations in progress; live dials gated.
 
 ## Next action *(required)*
-- Part 6a is built. Do not start the rest of Part 6 (number purchase, test call,
-  go-live) until that part is authorized.
+- Part 6b Public Line is built. Do not start the rest of Part 6 (number
+  purchase, test call, go-live) until that part is authorized.
+- Part 6a is built.
 - Part C software is in place. Live dials stay off. Enable
   `OUTBOUND_DIALS_ENABLED=1` only after a TCPA review and an explicit approval
   to place real calls.
@@ -29,6 +30,9 @@
   Apply pending Prisma migrations on that database only.
 
 ## Current work *(required)*
+- Part 6b `[x]`: LIVE businesses have a signed-out `/call/[slug]` Line. Public
+  starts are rate-limited. `/receptionist` stays signed-in for DRAFT tests.
+  Live Retell audio on the public page was not placed.
 - Part 6a `[x]`: setup wizard, catalog offerings, setup reminder, and Settings
   editors are in place. Live Retell pickup of catalog edits (S13) was not
   called. State remains optional on the business location.
@@ -66,6 +70,9 @@
   `/onboarding` is the wizard; Settings edits location, hours, offerings, and
   booking; the Finish setup reminder sits above Notifications. Catalog migration
   `20261219120000_business_catalog_setup` is on Docker 5439.
+- Part 6b — Public Line (2026-12-20). `/call/[slug]` is open for LIVE
+  businesses; public starts write real bookings and messages; `/receptionist`
+  stays signed-in.
 
 ## Remaining *(required)*
 | Part | Status | Notes |
@@ -76,6 +83,7 @@
 | 4 — Voice gateway & config-driven agent | `[x]` | Own gateway (ADR-0002); browser test calls |
 | 5 — Telephony: real US numbers (M1) | `[x]` | Software path done; live PSTN / Telnyx account / staging `[!]` |
 | 6a — Catalog, wizard & settings | `[x]` | Wizard, reminder, Settings, catalog tools; S13 live Retell call not run |
+| 6b — Public Line | `[x]` | LIVE `/call/[slug]` without login; signed-in Line stays |
 | 6 — Self-serve onboarding & settings | `[ ]` | Number UI, test call, go live; still unauthorized |
 | 7 — Dashboard ops & notifications (M2) | `[ ]` | D2–D8 |
 | 8 — Integrations framework | `[ ]` | Pilot systems unknown |
@@ -87,8 +95,10 @@
 ## Known bugs *(if applicable)*
 - localhost:5432/ello still has the old Dealership schema. Do not migrate/reset it
   without explicit approval. Local demo uses Docker `5439`.
-- `GET /api/test/mailbox` exists when `AUTH_MAILBOX=1` (local/e2e only). Do not set
-  that flag in production.
+- `GET /api/test/mailbox` and `POST /api/test/public-line` exist when
+  `AUTH_MAILBOX=1` (local/e2e only). Do not set that flag in production.
+- Public call start rate limit is in-memory per process, keyed by the first
+  `x-forwarded-for` hop.
 - Manual Gemini Live browser latency was not measured in Part 4 verification.
 - Operator alert for unassigned/draft/suspended inbound is `console.error` with
   redacted E.164, not a pager.

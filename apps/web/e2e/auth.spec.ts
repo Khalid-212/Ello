@@ -35,6 +35,12 @@ test("unauthenticated writes and dashboard are rejected", async ({ request, page
 
   await page.goto("/dashboard");
   await expect(page).toHaveURL(/\/sign-in/);
+
+  await page.goto("/receptionist");
+  await expect(page).toHaveURL(/\/sign-in/);
+
+  const memberCall = await request.post("/api/retell/web-call");
+  expect(memberCall.status()).toBe(401);
 });
 
 test("sign up, verify, create business, invite, staff login", async ({
@@ -86,6 +92,12 @@ test("sign up, verify, create business, invite, staff login", async ({
   await expect(page).toHaveURL(/\/dashboard/);
   await expect(page.getByRole("heading", { name: "Cedar Hill Dental" })).toBeVisible();
   await expect(page.getByText("Finish setup")).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Line" }).click();
+  await expect(page).toHaveURL(/\/receptionist/);
+  await expect(page.getByRole("heading", { name: "Line" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Workspace" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Answer call" })).toBeVisible();
 
   await page.getByRole("link", { name: "Team" }).click();
   await page.getByLabel("Email").fill(staffEmail);

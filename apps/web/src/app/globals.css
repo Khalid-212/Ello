@@ -1757,6 +1757,19 @@ select {
 }
 
 /* Line / test call */
+.public-call {
+  min-height: 100vh;
+  background: var(--paper);
+}
+
+.public-call-head {
+  padding: 1.15rem 1.25rem 0;
+}
+
+.public-call .call-shell-solo {
+  min-height: calc(100vh - 4.5rem);
+}
+
 .call-shell {
   width: min(960px, 100%);
   margin: 0 auto;

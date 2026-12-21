@@ -5,7 +5,8 @@
 > **Status:** APPROVED by the owner (2026-12-09), with ADR-0002, 0003 and 0005
 > accepted. Parts 1–5 completed 2026-12-10 (M1 live PSTN still owner-blocked).
 > **No further part is authorized.** Part 6a was authorized 2026-12-19 and
-> built; the rest of Part 6 remains unauthorized.
+> built. Part 6b Public Line was authorized 2026-12-20 and built. The rest of
+> Part 6 remains unauthorized.
 > **v0.3 note (2026-12-09):** Wozena trial recorded in `COMPETITIVE_RESEARCH.md`.
 > Parts 1–10 are unchanged in scope. UX details added to Parts 6–7. A later
 > horizon (outbound + Texta SMS) is listed after Part 10 and is **not** authorized.
@@ -241,6 +242,27 @@ Size guide: S ≈ 1–3 days · M ≈ 3–7 days · L ≈ 1–2 weeks (one devel
   - [ ] Live Retell call after a catalog edit (S13).
 - **Risks:** schema migration; existing create-business e2e; booking must refuse
   information-only items.
+
+### Part 6b — Public Line  `[x]`  · M
+- **Status 2026-12-20:** authorized and built. Spec:
+  `.aies/features/public-line.md`. Owner decisions: public `/call/[slug]`; real
+  bookings and messages; LIVE businesses only; signed-in `/receptionist` stays
+  for DRAFT test calls; per-IP rate limit on public call start.
+- **Outcome:** a caller can open a LIVE business Line without signing in and
+  talk to the agent, like a phone call. Members still test from the console.
+- **Included features:** public-line
+- **Dependencies:** Parts 3–5, Part R
+- **Acceptance criteria:** L1–L8 in the feature spec.
+- **Verification:**
+  - [x] Core tests for LIVE-only slug lookup, tenant binding, take-message, and
+    per-IP rate limit.
+  - [x] Playwright: signed-out LIVE public page; DRAFT/unknown stay closed;
+    `/receptionist` still redirects; signed-in Line still opens.
+  - [x] Browser: LIVE `/call/riverside-auto` and DRAFT unavailable page at
+    360 / 768 / 1440.
+  - [ ] Live Retell audio on the public Line was not placed.
+- **Risks:** public paid Retell sessions; public booking writes; slug guessing
+  equals a public phone number.
 
 ### Part 6 — Self-serve onboarding & business settings  `[ ]`  · L
 - **Outcome:** a new business completes a guided setup (details, hours, services,

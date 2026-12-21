@@ -33,9 +33,13 @@ function stateLabel(state: CallState) {
 export function RetellCall({
   businessName,
   onLanguageChange,
+  publicMode = false,
+  startPath = "/api/retell/web-call",
 }: {
   businessName: string;
-  onLanguageChange: (language: CallLanguage) => void;
+  onLanguageChange?: (language: CallLanguage) => void;
+  publicMode?: boolean;
+  startPath?: string;
 }) {
   const [callState, setCallState] = useState<CallState>("idle");
   const [error, setError] = useState<string | null>(null);
@@ -79,7 +83,7 @@ export function RetellCall({
     setStatusLine("Connecting…");
 
     try {
-      const res = await fetch("/api/retell/web-call", { method: "POST" });
+      const res = await fetch(startPath, { method: "POST" });
       const payload = (await res.json()) as {
         callId?: string;
         retellCallId?: string;
@@ -145,8 +149,9 @@ export function RetellCall({
           <p className="call-kicker">{businessName}</p>
           <h1>Line</h1>
           <p className="hint">
-            Browser test on Retell. Speak as a caller — bookings and messages write to
-            this business.
+            {publicMode
+              ? "Speak as a caller. Bookings and messages go to this business."
+              : "Browser test on Retell. Speak as a caller — bookings and messages write to this business."}
           </p>
         </div>
 
@@ -168,19 +173,23 @@ export function RetellCall({
         </div>
 
         <div className="call-board-foot">
-          <VoicePicker disabled={isLive || isConnecting} />
-          <div className="lang-toggle" role="group" aria-label="Call language">
-            <button type="button" className="lang-active" disabled={isLive || isConnecting}>
-              EN
-            </button>
-            <button
-              type="button"
-              disabled={isLive || isConnecting}
-              onClick={() => onLanguageChange("am")}
-            >
-              አማ
-            </button>
-          </div>
+          {publicMode ? null : (
+            <>
+              <VoicePicker disabled={isLive || isConnecting} />
+              <div className="lang-toggle" role="group" aria-label="Call language">
+                <button type="button" className="lang-active" disabled={isLive || isConnecting}>
+                  EN
+                </button>
+                <button
+                  type="button"
+                  disabled={isLive || isConnecting}
+                  onClick={() => onLanguageChange?.("am")}
+                >
+                  አማ
+                </button>
+              </div>
+            </>
+          )}
           {error ? <p className="error">{error}</p> : null}
           <div className="controls">
             {callState === "idle" || callState === "ended" || callState === "error" ? (
