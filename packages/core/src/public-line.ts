@@ -1,4 +1,5 @@
 import { prisma } from "@ello/db";
+import { appBaseUrl } from "./base-url";
 import type { TenantContext } from "./tenancy";
 import {
   startRetellWebCall,
@@ -41,6 +42,20 @@ export function clientIpFromHeaders(headers: Headers) {
   const realIp = headers.get("x-real-ip")?.trim();
   if (realIp) return realIp;
   return "unknown";
+}
+
+export function publicLineShare(input: {
+  slug: string;
+  status: string;
+  baseUrl?: string;
+}): { ready: true; url: string } | { ready: false } {
+  const slug = input.slug.trim();
+  if (!slug || input.status !== "LIVE") return { ready: false };
+  const origin = (input.baseUrl ?? appBaseUrl()).replace(/\/+$/, "");
+  return {
+    ready: true,
+    url: `${origin}/call/${encodeURIComponent(slug)}`,
+  };
 }
 
 export async function getPublicLine(slug: string) {

@@ -29,11 +29,13 @@ function dollars(cents: number | null) {
 function OfferingFields({
   offering,
   disabled,
+  lockedKind,
 }: {
   offering?: Offering;
   disabled?: boolean;
+  lockedKind?: "BOOKABLE" | "INFO";
 }) {
-  const [kind, setKind] = useState(offering?.kind ?? "BOOKABLE");
+  const [kind, setKind] = useState(offering?.kind ?? lockedKind ?? "BOOKABLE");
   const [priceKind, setPriceKind] = useState(offering?.priceKind ?? "FROM");
   const [name, setName] = useState(offering?.name ?? "");
   const [description, setDescription] = useState(offering?.description ?? "");
@@ -71,18 +73,22 @@ function OfferingFields({
         />
       </div>
       <div className="field-pair">
-        <label className="field">
-          <span>Type</span>
-          <select
-            name="kind"
-            value={kind}
-            onChange={(event) => setKind(event.target.value)}
-            disabled={disabled}
-          >
-            <option value="BOOKABLE">Bookable appointment or visit</option>
-            <option value="INFO">Information only</option>
-          </select>
-        </label>
+        {lockedKind ? (
+          <input type="hidden" name="kind" value={lockedKind} />
+        ) : (
+          <label className="field">
+            <span>Type</span>
+            <select
+              name="kind"
+              value={kind}
+              onChange={(event) => setKind(event.target.value)}
+              disabled={disabled}
+            >
+              <option value="BOOKABLE">Bookable appointment or visit</option>
+              <option value="INFO">Information only</option>
+            </select>
+          </label>
+        )}
         <label className="field">
           <span>Price</span>
           <select
@@ -134,27 +140,42 @@ function OfferingFields({
 export function OfferingsEditor({
   disabled,
   offerings,
+  variant = "all",
 }: {
   disabled?: boolean;
   offerings: Offering[];
+  variant?: "all" | "bookable" | "menu";
 }) {
   const [createState, createAction, creating] = useActionState(
     saveOfferingAction,
     INITIAL,
   );
+  const lockedKind =
+    variant === "menu" ? "INFO" : variant === "bookable" ? "BOOKABLE" : undefined;
+  const emptyCopy =
+    variant === "menu"
+      ? "No menu items yet. Add a dish, drink, or other item callers can ask about."
+      : variant === "bookable"
+        ? "No bookable offerings yet. Add a service or visit callers can book."
+        : "No offerings yet. Add a bookable service, a visit, or an information-only item such as a menu dish.";
+  const addHeading = variant === "menu" ? "Add a menu item" : "Add an offering";
+  const addLabel = variant === "menu" ? "Add menu item" : "Add offering";
+  const saveLabel = variant === "menu" ? "Save menu item" : "Save offering";
 
   return (
     <div className="stack">
       {offerings.length === 0 ? (
-        <p className="dashboard-sub">
-          No offerings yet. Add a bookable service, a visit, or an information-only
-          item such as a menu dish.
-        </p>
+        <p className="dashboard-sub">{emptyCopy}</p>
       ) : (
         <ul className="offering-list">
           {offerings.map((offering) => (
             <li key={offering.id}>
-              <OfferingEditForm offering={offering} disabled={disabled} />
+              <OfferingEditForm
+                offering={offering}
+                disabled={disabled}
+                lockedKind={lockedKind}
+                saveLabel={saveLabel}
+              />
             </li>
           ))}
         </ul>
@@ -162,12 +183,12 @@ export function OfferingsEditor({
 
       {disabled ? null : (
         <form className="auth-form" action={createAction}>
-          <h3>Add an offering</h3>
-          <OfferingFields />
+          <h3>{addHeading}</h3>
+          <OfferingFields lockedKind={lockedKind} />
           {createState.error ? <p className="form-error">{createState.error}</p> : null}
           {createState.saved ? <p className="form-saved">{createState.saved}</p> : null}
           <button className="answer" type="submit" disabled={creating}>
-            {creating ? "Saving" : "Add offering"}
+            {creating ? "Saving" : addLabel}
           </button>
         </form>
       )}
@@ -178,21 +199,29 @@ export function OfferingsEditor({
 function OfferingEditForm({
   offering,
   disabled,
+  lockedKind,
+  saveLabel,
 }: {
   offering: Offering;
   disabled?: boolean;
+  lockedKind?: "BOOKABLE" | "INFO";
+  saveLabel: string;
 }) {
   const [state, action, pending] = useActionState(saveOfferingAction, INITIAL);
 
   return (
     <div className="offering-card">
       <form className="auth-form" action={action}>
-        <OfferingFields offering={offering} disabled={disabled} />
+        <OfferingFields
+          offering={offering}
+          disabled={disabled}
+          lockedKind={lockedKind}
+        />
         {state.error ? <p className="form-error">{state.error}</p> : null}
         {state.saved ? <p className="form-saved">{state.saved}</p> : null}
         {disabled ? null : (
           <button className="ghost-link" type="submit" disabled={pending}>
-            {pending ? "Saving" : "Save offering"}
+            {pending ? "Saving" : saveLabel}
           </button>
         )}
       </form>

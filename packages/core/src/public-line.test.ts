@@ -8,6 +8,7 @@ import {
   getPublicLine,
   PUBLIC_CALL_RATE_LIMIT,
   resetPublicCallRateLimit,
+  publicLineShare,
   startPublicWebCall,
 } from "./public-line";
 import { runRetellTool, type RetellApi, type RetellSettings } from "./retell";
@@ -63,6 +64,42 @@ async function shop(status: "DRAFT" | "LIVE" | "SUSPENDED", name: string) {
   }
   return created;
 }
+
+describe("publicLineShare", () => {
+  it("builds a LIVE public URL and keeps DRAFT closed", () => {
+    expect(
+      publicLineShare({
+        slug: "harbor-cafe",
+        status: "LIVE",
+        baseUrl: "https://ello.example.com/",
+      }),
+    ).toEqual({
+      ready: true,
+      url: "https://ello.example.com/call/harbor-cafe",
+    });
+    expect(
+      publicLineShare({
+        slug: "harbor-cafe",
+        status: "DRAFT",
+        baseUrl: "https://ello.example.com",
+      }),
+    ).toEqual({ ready: false });
+    expect(
+      publicLineShare({
+        slug: "harbor-cafe",
+        status: "SUSPENDED",
+        baseUrl: "https://ello.example.com",
+      }),
+    ).toEqual({ ready: false });
+    expect(
+      publicLineShare({
+        slug: "  ",
+        status: "LIVE",
+        baseUrl: "https://ello.example.com",
+      }),
+    ).toEqual({ ready: false });
+  });
+});
 
 describe("public line", () => {
   beforeEach(async () => {

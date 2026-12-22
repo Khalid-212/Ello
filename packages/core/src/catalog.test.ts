@@ -8,7 +8,9 @@ import {
   saveBookingSettings,
   saveOffering,
   saveOpeningHours,
+  setMenuEnabled,
   setupStatusFor,
+  splitOfferingsForMenu,
   updateBusinessProfile,
 } from "./catalog";
 import { executeAgentTool } from "./agent-tools";
@@ -219,5 +221,62 @@ describe("catalog setup", () => {
     });
     const status = await getSetupStatus(ctx);
     expect(status?.complete).toBe(true);
+  });
+
+  it("groups information-only items into the menu only when it is on", () => {
+    const items = [
+      { name: "Haircut", kind: "BOOKABLE" },
+      { name: "Latte", kind: "INFO" },
+    ];
+    expect(splitOfferingsForMenu(items, false)).toEqual({
+      offerings: items,
+      menu: [],
+    });
+    expect(splitOfferingsForMenu(items, true)).toEqual({
+      offerings: [{ name: "Haircut", kind: "BOOKABLE" }],
+      menu: [{ name: "Latte", kind: "INFO" }],
+    });
+  });
+
+  it("lets an owner turn the menu on and rejects staff", async () => {
+    const owner = await shop("owner");
+    const staff = { ...owner.ctx, role: "staff" as const };
+    expect(owner.business.menuEnabled).toBe(false);
+
+    await expect(setMenuEnabled(staff, true)).rejects.toThrow(/owner or admin/);
+    const updated = await setMenuEnabled(owner.ctx, true);
+    expect(updated.menuEnabled).toBe(true);
+
+    const item = await saveOffering(owner.ctx, {
+      name: "Latte",
+      description: "House latte",
+      kind: "INFO",
+      priceKind: "FIXED",
+      priceDollars: "4.50",
+    });
+    const listed = await executeAgentTool(
+      "list_services",
+      {},
+      { tenant: { ...owner.ctx, role: "call", actor: "call" } },
+    );
+    expect(listed).toMatchObject({
+      ok: true,
+      services: [
+        expect.objectContaining({
+          slug: item.slug,
+          kind: "INFO",
+          bookable: false,
+        }),
+      ],
+    });
+
+    const availability = await getAvailability(owner.ctx, {
+      serviceSlug: item.slug,
+      date: "2026-01-12",
+    });
+    expect(availability.ok).toBe(false);
+    if (!availability.ok) {
+      expect(availability.code).toBe("NOT_BOOKABLE");
+    }
   });
 });

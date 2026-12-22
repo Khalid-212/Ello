@@ -8,7 +8,8 @@
 > built. Part 6b Public Line was authorized 2026-12-20 and built. The rest of
 > Part 6 remains unauthorized. Signed-in landing/auth was authorized and built
 > 2026-12-22. AI writing help was authorized and built 2026-12-22. Cafe menu
-> and Line sharing stay unauthorized.
+> was authorized and built 2026-12-22. Line sharing was authorized and built
+> 2026-12-22.
 > **v0.3 note (2026-12-09):** Wozena trial recorded in `COMPETITIVE_RESEARCH.md`.
 > Parts 1–10 are unchanged in scope. UX details added to Parts 6–7. A later
 > horizon (outbound + Texta SMS) is listed after Part 10 and is **not** authorized.
@@ -282,6 +283,30 @@ Size guide: S ≈ 1–3 days · M ≈ 3–7 days · L ≈ 1–2 weeks (one devel
   saves. Tests use a fake writer.
 - **Outcome:** an owner can draft or clean those writing fields before saving.
 - **Acceptance criteria:** W1–W7 in the feature spec.
+
+### Cafe and restaurant menu  `[x]`  · S
+- **Status 2026-12-22:** authorized and built. Spec:
+  `.aies/features/cafe-menu.md`. Settings has a menu toggle, off by default.
+  When it is on, information-only items appear under Menu and bookable items
+  stay in Offerings. The agent still uses `list_services`.
+- **Outcome:** a cafe or restaurant can keep a menu of information-only items
+  without a second catalog.
+- **Acceptance criteria:** M1–M7 in the feature spec.
+- **Verification:** catalog unit tests; Playwright enable/add/disable; browser
+  owner, staff, and 375 / 768 / 1024 / 1440 Settings checks. Migration
+  `20261222100000_business_menu_enabled` applied on Docker 5439 only.
+
+### Share the public Line  `[x]`  · S
+- **Status 2026-12-22:** authorized and built. Spec:
+  `.aies/features/share-public-line.md`. The Line page shows Copy link for a
+  `LIVE` business. `DRAFT` and `SUSPENDED` say the public link is not ready.
+- **Outcome:** a member can copy `/call/[slug]` from the signed-in Line and
+  send that URL to a caller.
+- **Acceptance criteria:** S1–S7 in the feature spec.
+- **Verification:** `publicLineShare` unit tests; Playwright DRAFT not-ready
+  and LIVE copy; browser DRAFT/LIVE Line at 375 / 768 / 1024 / 1440.
+- **Risks:** copied URL is a public caller link, same as sharing a phone
+  number. Go-live UI is still unbuilt, so most new businesses stay DRAFT.
 
 ### Part 6 — Self-serve onboarding & business settings  `[ ]`  · L
 - **Outcome:** a new business completes a guided setup (details, hours, services,

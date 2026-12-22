@@ -1773,6 +1773,39 @@ select {
   padding: 1.15rem 1.25rem 0;
 }
 
+/* Signed-in Line: share block above the test call. */
+.line-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 1.25rem 1.25rem 0;
+}
+
+.line-share {
+  width: min(28rem, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.7rem;
+}
+
+.line-share-url {
+  margin: 0;
+  max-width: 100%;
+  color: var(--ink);
+  font-family: var(--font-code), ui-monospace, monospace;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.line-page .call-shell,
+.line-page .call-shell-solo {
+  min-height: 0;
+  align-content: start;
+  padding-top: 1rem;
+}
+
 .public-call .call-shell-solo {
   min-height: calc(100vh - 4.5rem);
 }

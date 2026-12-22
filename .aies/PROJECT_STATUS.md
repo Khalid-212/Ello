@@ -20,10 +20,8 @@
 - **Part C authorized (2026-12-14)** — foundations in progress; live dials gated.
 
 ## Next action *(required)*
-- AI writing help is built. Do not start the cafe menu or public Line sharing
-  until that next item is authorized.
-- Remaining questions before those items: how a business is marked
-  cafe/restaurant; where the copy-link control lives.
+- Public Line sharing is built. Do not start the rest of Part 6 until that
+  part is authorized.
 - Part 6b Public Line is built. Do not start the rest of Part 6 (number
   purchase, test call, go-live) until that part is authorized.
 - Part 6a is built.
@@ -39,8 +37,11 @@
 - AI writing help `[x]`: Draft with AI / Fix with AI on offering description,
   About, campaign offer, and campaign script. Spec:
   `.aies/features/ai-writing-assist.md`.
-- Queued, not authorized: cafe/restaurant menu, copy public Line link. Draft
-  notes are in `.aies/features/`.
+- Cafe menu `[x]`: Settings toggle, Menu section from information-only items,
+  `list_services` unchanged. Spec: `.aies/features/cafe-menu.md`.
+- Share public Line `[x]`: Line page Copy link for LIVE businesses. DRAFT and
+  SUSPENDED show that the public link is not ready. Spec:
+  `.aies/features/share-public-line.md`.
 - Part 6b `[x]`: LIVE businesses have a signed-out `/call/[slug]` Line. Public
   starts are rate-limited. `/receptionist` stays signed-in for DRAFT tests.
   Live Retell audio on the public page was not placed.
@@ -89,6 +90,11 @@
 - AI writing help (2026-12-22). Owners can draft or fix offering descriptions,
   About, campaign offers, and campaign scripts. Staff cannot. Tests use a fake
   writer.
+- Cafe menu (2026-12-22). Owners and admins can turn on a Settings menu.
+  Information-only items then appear under Menu. Staff can view. Migration
+  `20261222100000_business_menu_enabled` is on Docker 5439.
+- Share public Line (2026-12-22). Signed-in Line can copy `/call/[slug]` when
+  the business is LIVE. DRAFT businesses see that the public link is not ready.
 
 ## Remaining *(required)*
 | Part | Status | Notes |
@@ -111,8 +117,9 @@
 ## Known bugs *(if applicable)*
 - localhost:5432/ello still has the old Dealership schema. Do not migrate/reset it
   without explicit approval. Local demo uses Docker `5439`.
-- `GET /api/test/mailbox` and `POST /api/test/public-line` exist when
-  `AUTH_MAILBOX=1` (local/e2e only). Do not set that flag in production.
+- `GET /api/test/mailbox`, `POST /api/test/public-line`, and
+  `POST /api/test/business-status` exist when `AUTH_MAILBOX=1` (local/e2e
+  only). Do not set that flag in production.
 - Public call start rate limit is in-memory per process, keyed by the first
   `x-forwarded-for` hop.
 - Writing-assist rate limit is in-memory per process, keyed by signed-in user

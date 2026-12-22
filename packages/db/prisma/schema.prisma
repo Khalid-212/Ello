@@ -124,6 +124,7 @@ model Business {
   concurrentCapacity  Int            @default(1)
   hoursConfirmedAt    DateTime?
   bookingSettingsConfirmedAt DateTime?
+  menuEnabled         Boolean        @default(false)
   retellAgentId       String?        @unique
   retellLlmId         String?
   retellSyncHash      String?

@@ -6,10 +6,12 @@ import {
   currentAgentConfig,
   getBusinessForTenant,
   listOfferingsForTenant,
+  splitOfferingsForMenu,
 } from "@ello/core";
 import { BookingSettingsForm } from "@/components/booking-settings-form";
 import { BusinessProfileForm } from "@/components/business-profile-form";
 import { HoursForm } from "@/components/hours-form";
+import { MenuSettingsForm } from "@/components/menu-settings-form";
 import { OfferingsEditor } from "@/components/offerings-editor";
 import { TimingSettings } from "@/components/timing-settings";
 import { VoicePicker } from "@/components/voice-picker";
@@ -21,6 +23,9 @@ export default async function SettingsPage() {
   const member = await requirePageMember();
   const business = await getBusinessForTenant(member.ctx);
   const offerings = await listOfferingsForTenant(member.ctx);
+  const grouped = business
+    ? splitOfferingsForMenu(offerings, business.menuEnabled)
+    : { offerings, menu: [] };
   const agent = business ? currentAgentConfig(business) : null;
   const canEdit = canEditBusiness(member.role);
 
@@ -66,12 +71,39 @@ export default async function SettingsPage() {
           <HoursForm disabled={!canEdit} hours={business.openingHours} />
         </article>
 
+        <article className="panel" id="menu-setting">
+          <div className="panel-head">
+            <h2>Menu</h2>
+          </div>
+          <MenuSettingsForm
+            disabled={!canEdit}
+            menuEnabled={business.menuEnabled}
+          />
+        </article>
+
         <article className="panel" id="offerings">
           <div className="panel-head">
             <h2>Offerings and prices</h2>
           </div>
-          <OfferingsEditor disabled={!canEdit} offerings={offerings} />
+          <OfferingsEditor
+            disabled={!canEdit}
+            offerings={grouped.offerings}
+            variant={business.menuEnabled ? "bookable" : "all"}
+          />
         </article>
+
+        {business.menuEnabled ? (
+          <article className="panel" id="menu">
+            <div className="panel-head">
+              <h2>Menu items</h2>
+            </div>
+            <OfferingsEditor
+              disabled={!canEdit}
+              offerings={grouped.menu}
+              variant="menu"
+            />
+          </article>
+        ) : null}
 
         <article className="panel" id="booking">
           <div className="panel-head">

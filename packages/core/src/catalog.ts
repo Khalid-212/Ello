@@ -262,6 +262,31 @@ export async function listOfferingsForTenant(ctx: TenantContext) {
   });
 }
 
+export function splitOfferingsForMenu<T extends { kind: string }>(
+  offerings: T[],
+  menuEnabled: boolean,
+) {
+  if (!menuEnabled) {
+    return { offerings, menu: [] as T[] };
+  }
+  return {
+    offerings: offerings.filter((item) => item.kind === "BOOKABLE"),
+    menu: offerings.filter((item) => item.kind === "INFO"),
+  };
+}
+
+export async function setMenuEnabled(ctx: TenantContext, enabled: boolean) {
+  assertEditor(ctx);
+  const business = await prisma.business.update({
+    where: { id: ctx.businessId },
+    data: { menuEnabled: enabled, retellSyncHash: null },
+  });
+  await writeAudit(ctx, "business.menu.update", "Business", business.id, {
+    menuEnabled: business.menuEnabled,
+  });
+  return business;
+}
+
 export async function updateBusinessProfile(
   ctx: TenantContext,
   input: BusinessProfileInput,

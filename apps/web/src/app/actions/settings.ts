@@ -5,6 +5,7 @@ import {
   saveBookingSettings,
   saveOffering,
   saveOpeningHours,
+  setMenuEnabled,
   setOfferingActive,
   updateBusinessProfile,
 } from "@ello/core";
@@ -103,6 +104,20 @@ export async function setOfferingActiveAction(formData: FormData) {
     String(formData.get("active") ?? "") === "true",
   );
   refreshSettings();
+}
+
+export async function setMenuEnabledAction(
+  _prev: SettingsActionState,
+  formData: FormData,
+): Promise<SettingsActionState> {
+  try {
+    const member = await requirePageMember();
+    await setMenuEnabled(member.ctx, formData.get("menuEnabled") === "on");
+    refreshSettings();
+    return { saved: "Menu setting saved." };
+  } catch (error) {
+    return { error: messageOf(error) };
+  }
 }
 
 export async function saveBookingSettingsAction(
