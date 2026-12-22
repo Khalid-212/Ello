@@ -199,9 +199,8 @@ async function insertDemoBusiness() {
             voice: "Aoede",
             language: "en",
             greeting:
-              "Hi, you've reached Riverside Auto Care. This is Ello, an AI assistant. How can I help you today?",
-            disclosure:
-              "I'm an AI assistant. I can help with hours, services, and bookings.",
+              "Hello, you've reached Riverside Auto Care. How can I help you today?",
+            disclosure: null,
             knowledge:
               "We are at 512 Barton Springs Rd, Austin, TX 78704. Customer parking is in the lot off Barton Springs. We do not do bodywork or windshields.",
             enabledTools: ENABLED_TOOLS,

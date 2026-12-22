@@ -32,6 +32,10 @@
   Apply pending Prisma migrations on that database only.
 
 ## Current work *(required)*
+- Call opening `[x]`: default pickup is “Hello, you've reached {business}…” with
+  no name and no AI mention. If a caller asks for a name, the agent says it is
+  not allowed to say its name. AI disclosure stays optional on
+  `AgentConfig.disclosure` and is off for new businesses.
 - Signed-in entry `[x]`: a signed-in visit to `/` shows Open desk. `/sign-in`
   and `/sign-up` redirect to the desk. Spec: `.aies/features/signed-in-entry.md`.
 - AI writing help `[x]`: Draft with AI / Fix with AI on offering description,

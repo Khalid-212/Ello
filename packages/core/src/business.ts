@@ -17,11 +17,14 @@ export const DEFAULT_ENABLED_TOOLS = [
   "end_call",
 ] as const;
 
-export const DEFAULT_DISCLOSURE =
-  "I'm Ello, an AI assistant for this business. I can help with hours, services, and bookings.";
-
 export const DEFAULT_GREETING =
-  "Hello, I'm Ello, an AI assistant. You've reached {business}. How can I help you today?";
+  "Hello, you've reached {business}. How can I help you today?";
+
+/** Optional AI disclosure. Off unless a business sets `AgentConfig.disclosure`. */
+export const DEFAULT_DISCLOSURE =
+  "I'm an AI assistant for this business.";
+
+const IDENTITY_GREETING = /\bello\b/i;
 
 const WEEKDAY_NAMES = [
   "Sunday",
@@ -83,8 +86,47 @@ function defaultHours() {
   });
 }
 
-function greetingFor(name: string) {
-  return DEFAULT_GREETING.replace("{business}", name);
+export function greetingFor(name: string, slogan?: string | null) {
+  const company = name.trim() || "the business";
+  const line = slogan?.trim();
+  if (line) {
+    return `Hello. You've reached ${company}. ${line}`;
+  }
+  return DEFAULT_GREETING.replace("{business}", company);
+}
+
+/** Pickup line spoken to the caller. Old identity greetings are replaced. */
+export function spokenGreeting(
+  businessName: string,
+  stored?: string | null,
+  slogan?: string | null,
+) {
+  const fallback = greetingFor(businessName, slogan);
+  const text = stored?.trim();
+  if (!text || IDENTITY_GREETING.test(text)) return fallback;
+  return text;
+}
+
+/** Disclosure is optional. Legacy lines that name Ello stay off. */
+export function activeDisclosure(disclosure?: string | null) {
+  const text = disclosure?.trim();
+  if (!text || IDENTITY_GREETING.test(text)) return null;
+  return text;
+}
+
+/** Pickup line, plus the optional disclosure when a business has turned it on. */
+export function openingLine(
+  businessName: string,
+  storedGreeting?: string | null,
+  slogan?: string | null,
+  disclosure?: string | null,
+) {
+  const greeting = spokenGreeting(businessName, storedGreeting, slogan);
+  const text = activeDisclosure(disclosure);
+  if (!text) return greeting;
+  if (greeting.toLowerCase().includes(text.toLowerCase())) return greeting;
+  if (/\bai assistant\b/i.test(greeting)) return greeting;
+  return `${greeting} ${text}`;
 }
 
 export async function createBusinessWithDefaults(input: CreateBusinessInput) {
@@ -123,7 +165,7 @@ export async function createBusinessWithDefaults(input: CreateBusinessInput) {
           agentName: "Ello",
           language: "en",
           greeting: greetingFor(name),
-          disclosure: DEFAULT_DISCLOSURE,
+          disclosure: null,
           knowledge: null,
           enabledTools: [...DEFAULT_ENABLED_TOOLS],
           aiProvider: "gemini",

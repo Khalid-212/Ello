@@ -150,7 +150,9 @@ describe("authentication and teams", () => {
     );
     expect(weekdayHours.every((hour) => hour.openTime === "09:00")).toBe(true);
     expect(weekdayHours.every((hour) => hour.closeTime === "17:00")).toBe(true);
-    expect(result.business.agentConfigs[0]?.greeting).toMatch(/Oak Street Clinic/);
+    expect(result.business.agentConfigs[0]?.greeting).toBe(
+      "Hello, you've reached Oak Street Clinic. How can I help you today?",
+    );
 
     const member = await prisma.member.findFirst({
       where: { organizationId: result.organization.id },

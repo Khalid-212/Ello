@@ -2,6 +2,9 @@ import {
   currentAgentConfig,
   formatOpeningHours,
   getBusinessForTenant,
+  activeDisclosure,
+  greetingFor,
+  openingLine,
 } from "./business";
 import type { TenantContext } from "./tenancy";
 
@@ -16,6 +19,7 @@ export type PromptBusiness = {
   region?: string | null;
   about?: string | null;
   greeting?: string | null;
+  slogan?: string | null;
   disclosure?: string | null;
   knowledge?: string | null;
   openingHours?: string[];
@@ -23,8 +27,12 @@ export type PromptBusiness = {
 
 const SHARED_JOB = `
 YOUR JOB ON THE CALL:
-- Open with the configured first-line greeting (it already says you are Ello, an AI).
-  Do not invent a different greeting.
+- Open with the configured first-line greeting. Do not invent a different greeting.
+- Speak as this business, in a normal phone conversation. Do not introduce yourself
+  and do not give a personal name.
+- If the caller asks your name, say exactly: "I'm not allowed to say my name."
+  Then continue helping.
+${"{identity}"}
 - Help only with this business: hours, location of THIS business, offerings, menu
   items, prices, availability, bookings, cancellations, and taking a message for staff.
 - Book only items the tools mark as bookable. If an item is information only, give
@@ -75,17 +83,29 @@ export function buildReceptionistPrompt(
   const knowledge = business.knowledge
     ? `BUSINESS KNOWLEDGE:\n${business.knowledge}`
     : "";
-  const greeting = business.greeting
-    ? `WHEN THE LINE OPENS:\nSpeak exactly this first-line greeting, then wait for the caller:\n"${business.greeting}"`
-    : `WHEN THE LINE OPENS:\nSay: "Hello, I'm Ello, an AI assistant. You've reached ${business.name}. How can I help you today?" then wait.`;
-  const disclosure = business.disclosure
-    ? `AI DISCLOSURE (already in the greeting; repeat briefly if they ask whether you are a person):\n${business.disclosure}`
+  const disclosureText = activeDisclosure(business.disclosure) ?? "";
+  const firstLine = openingLine(
+    business.name,
+    business.greeting,
+    business.slogan,
+    disclosureText,
+  );
+  const greeting = `WHEN THE LINE OPENS:\nSpeak exactly this first-line greeting, then wait for the caller:\n"${firstLine}"`;
+  const identity = disclosureText
+    ? `- If the caller asks whether you are a person or an AI, say the disclosure briefly.`
+    : `- Do not describe yourself as an assistant, bot, or automated system. If they ask
+  what you are, say you are here to help with ${business.name} and ask how you can help.`;
+  const disclosure = disclosureText
+    ? `AI DISCLOSURE (optional; already in the opening line when set):\n${disclosureText}`
     : "";
-  const job = SHARED_JOB.replaceAll("{business}", business.name);
+  const job = SHARED_JOB.replaceAll("{business}", business.name).replace(
+    "{identity}",
+    identity,
+  );
 
   if (language === "am") {
     return `
-You are Ello, the phone receptionist for ${business.name}${place ? ` in ${place}` : ""}.
+You are the phone receptionist for ${business.name}${place ? ` in ${place}` : ""}.
 
 LANGUAGE:
 - RESPOND IN AMHARIC. YOU MUST RESPOND UNMISTAKABLY IN AMHARIC (አማርኛ).
@@ -97,15 +117,13 @@ ${business.about ? `About: ${business.about}` : ""}
 ${knowledge}
 
 ${job}
-
-${disclosure}
-
+${disclosure ? `\n${disclosure}\n` : ""}
 ${greeting}
 `.trim();
   }
 
   return `
-You are Ello, the phone receptionist for ${business.name}${place ? ` in ${place}` : ""}.
+You are the phone receptionist for ${business.name}${place ? ` in ${place}` : ""}.
 
 LANGUAGE:
 - RESPOND IN AMERICAN ENGLISH. YOU MUST RESPOND UNMISTAKABLY IN AMERICAN ENGLISH.
@@ -118,9 +136,7 @@ ${business.about ? `About: ${business.about}` : ""}
 ${knowledge}
 
 ${job}
-
-${disclosure}
-
+${disclosure ? `\n${disclosure}\n` : ""}
 ${greeting}
 `.trim();
 }
@@ -159,10 +175,7 @@ export const RECEPTIONIST_SYSTEM_PROMPT = buildReceptionistPrompt(
     timezone: "America/Chicago",
     city: "Austin",
     region: "TX",
-    greeting:
-      "Hello, I'm Ello, an AI assistant. You've reached Riverside Auto Care. How can I help you today?",
-    disclosure:
-      "I'm Ello, an AI assistant for this business. I can help with hours, services, and bookings.",
+    greeting: greetingFor("Riverside Auto Care"),
   },
   "en",
 );

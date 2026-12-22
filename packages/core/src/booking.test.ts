@@ -165,8 +165,11 @@ describe("O2 defaults", () => {
     const agent = await prisma.agentConfig.findFirst({
       where: { businessId: business.id },
     });
-    expect(agent?.greeting).toMatch(/Plain Office/);
-    expect(agent?.disclosure).toMatch(/AI assistant/i);
+    expect(agent?.greeting).toBe(
+      "Hello, you've reached Plain Office. How can I help you today?",
+    );
+    expect(agent?.greeting).not.toMatch(/\bEllo\b|AI assistant/i);
+    expect(agent?.disclosure).toBeNull();
   });
 });
 

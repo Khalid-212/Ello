@@ -4,7 +4,11 @@ import { prisma } from "@ello/db";
 import Retell from "retell-sdk";
 import { executeAgentTool, toolDeclarationsForTenant } from "./agent-tools";
 import { applyCampaignCallResult, type OutboundDialer } from "./campaigns";
-import { currentAgentConfig, getBusinessForTenant } from "./business";
+import {
+  currentAgentConfig,
+  getBusinessForTenant,
+  openingLine,
+} from "./business";
 import {
   createCall,
   endCall,
@@ -400,7 +404,12 @@ async function syncRetellAgent(
 
   const llmConfig = buildRetellLlmConfig({
     prompt: await receptionistSystemPrompt("en", ctx),
-    greeting: agent?.greeting,
+    greeting: openingLine(
+      business.name,
+      agent?.greeting,
+      null,
+      agent?.disclosure,
+    ),
     timezone: business.timezone,
     declarations: await toolDeclarationsForTenant(ctx),
     baseUrl: settings.publicBaseUrl,

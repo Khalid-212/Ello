@@ -12,6 +12,7 @@ import {
   currentAgentConfig,
   formatOpeningHours,
   getBusinessForTenant,
+  openingLine,
 } from "./business";
 import { formatOfferingPrice } from "./catalog";
 import {
@@ -410,7 +411,12 @@ async function runNamedTool(
           .filter(Boolean)
           .join(", "),
         about: business.about,
-        greeting: agent?.greeting,
+        greeting: openingLine(
+          business.name,
+          agent?.greeting,
+          null,
+          agent?.disclosure,
+        ),
         openingHours: formatOpeningHours(business.openingHours),
       };
     }
