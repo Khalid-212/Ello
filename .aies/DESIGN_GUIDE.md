@@ -65,6 +65,9 @@ State tints come in triples (`-bg`, `-fg`, `-line`): `booked`, `info`, `warn`,
 - App data pages (`.page`) fill the main column, the area beside the sidebar,
   with page padding. Settings, team, and other forms use `.page-read` (`42rem`),
   centered in that column, so a short form does not stretch into an empty slab.
+  The Settings page uses one `.sheet` and section tabs so one group is on
+  screen at a time. Hash links such as `#hours` still open the matching tab.
+  Catalog rows stay compact until edit, and add forms stay closed until needed.
 - The sidebar is `17.5rem` with a collapse control. Collapsed it is an icon
   rail (`4.85rem`); the choice is stored in `localStorage` (`ello-sidebar`).
   Under 900px the sidebar is the sticky top bar and does not collapse. Nav

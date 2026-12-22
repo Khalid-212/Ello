@@ -13,6 +13,7 @@ import { BusinessProfileForm } from "@/components/business-profile-form";
 import { HoursForm } from "@/components/hours-form";
 import { MenuSettingsForm } from "@/components/menu-settings-form";
 import { OfferingsEditor } from "@/components/offerings-editor";
+import { SettingsTabs } from "@/components/settings-tabs";
 import { TimingSettings } from "@/components/timing-settings";
 import { VoicePicker } from "@/components/voice-picker";
 import { requirePageMember } from "@/lib/session";
@@ -52,94 +53,146 @@ export default async function SettingsPage() {
         </p>
       </header>
 
-      <section className="stack">
-        <article className="panel" id="location">
-          <div className="panel-head">
-            <h2>Business and location</h2>
-          </div>
-          <BusinessProfileForm
-            disabled={!canEdit}
-            timezones={US_TIMEZONES}
-            business={business}
-          />
-        </article>
+      <SettingsTabs
+        tabs={[
+          {
+            id: "location",
+            label: "Business",
+            hashes: ["location"],
+            content: (
+              <div id="location">
+                <div className="panel-head">
+                  <h2>Business and location</h2>
+                </div>
+                <p className="settings-lead">
+                  Name, contact, and address the agent uses on calls.
+                </p>
+                <BusinessProfileForm
+                  disabled={!canEdit}
+                  timezones={US_TIMEZONES}
+                  business={business}
+                />
+              </div>
+            ),
+          },
+          {
+            id: "hours",
+            label: "Hours",
+            hashes: ["hours"],
+            content: (
+              <div id="hours">
+                <div className="panel-head">
+                  <h2>Opening hours</h2>
+                </div>
+                <p className="settings-lead">
+                  Weekly hours callers hear when they ask if you are open.
+                </p>
+                <HoursForm disabled={!canEdit} hours={business.openingHours} />
+              </div>
+            ),
+          },
+          {
+            id: "offerings",
+            label: "Catalog",
+            hashes: ["offerings", "menu", "menu-setting"],
+            content: (
+              <>
+                <div className="panel-head">
+                  <h2>Catalog</h2>
+                </div>
+                <p className="settings-lead">
+                  Services, prices, and menu items callers can ask about.
+                </p>
 
-        <article className="panel" id="hours">
-          <div className="panel-head">
-            <h2>Opening hours</h2>
-          </div>
-          <HoursForm disabled={!canEdit} hours={business.openingHours} />
-        </article>
+                <div className="settings-block" id="menu-setting">
+                  <h3>Menu</h3>
+                  <MenuSettingsForm
+                    disabled={!canEdit}
+                    menuEnabled={business.menuEnabled}
+                  />
+                </div>
 
-        <article className="panel" id="menu-setting">
-          <div className="panel-head">
-            <h2>Menu</h2>
-          </div>
-          <MenuSettingsForm
-            disabled={!canEdit}
-            menuEnabled={business.menuEnabled}
-          />
-        </article>
+                <div className="settings-block" id="offerings">
+                  <h3>Offerings and prices</h3>
+                  <OfferingsEditor
+                    disabled={!canEdit}
+                    offerings={grouped.offerings}
+                    variant={business.menuEnabled ? "bookable" : "all"}
+                    collapseAdd
+                  />
+                </div>
 
-        <article className="panel" id="offerings">
-          <div className="panel-head">
-            <h2>Offerings and prices</h2>
-          </div>
-          <OfferingsEditor
-            disabled={!canEdit}
-            offerings={grouped.offerings}
-            variant={business.menuEnabled ? "bookable" : "all"}
-          />
-        </article>
-
-        {business.menuEnabled ? (
-          <article className="panel" id="menu">
-            <div className="panel-head">
-              <h2>Menu items</h2>
-            </div>
-            <OfferingsEditor
-              disabled={!canEdit}
-              offerings={grouped.menu}
-              variant="menu"
-            />
-          </article>
-        ) : null}
-
-        <article className="panel" id="booking">
-          <div className="panel-head">
-            <h2>Booking settings</h2>
-          </div>
-          <BookingSettingsForm
-            disabled={!canEdit}
-            settings={{
-              slotIntervalMinutes: business.slotIntervalMinutes,
-              leadTimeMinutes: business.leadTimeMinutes,
-              maxDaysAhead: business.maxDaysAhead,
-              concurrentCapacity: business.concurrentCapacity,
-            }}
-          />
-        </article>
-
-        <article className="panel">
-          <div className="panel-head">
-            <h2>Voice</h2>
-          </div>
-          <VoicePicker disabled={!canEdit} />
-        </article>
-
-        <article className="panel">
-          <div className="panel-head">
-            <h2>Timing & responsiveness</h2>
-          </div>
-          <TimingSettings
-            initialResponsiveness={agent?.retellResponsiveness ?? null}
-            initialInterruption={agent?.retellInterruptionSensitivity ?? null}
-            defaultResponsiveness={RETELL_DEFAULT_RESPONSIVENESS}
-            defaultInterruption={RETELL_DEFAULT_INTERRUPTION}
-            disabled={!canEdit}
-          />
-        </article>
-      </section>
+                {business.menuEnabled ? (
+                  <div className="settings-block" id="menu">
+                    <h3>Menu items</h3>
+                    <OfferingsEditor
+                      disabled={!canEdit}
+                      offerings={grouped.menu}
+                      variant="menu"
+                      collapseAdd
+                    />
+                  </div>
+                ) : null}
+              </>
+            ),
+          },
+          {
+            id: "booking",
+            label: "Booking",
+            hashes: ["booking"],
+            content: (
+              <div id="booking">
+                <div className="panel-head">
+                  <h2>Booking settings</h2>
+                </div>
+                <p className="settings-lead">
+                  How far ahead callers can book, and how long each slot is.
+                </p>
+                <BookingSettingsForm
+                  disabled={!canEdit}
+                  settings={{
+                    slotIntervalMinutes: business.slotIntervalMinutes,
+                    leadTimeMinutes: business.leadTimeMinutes,
+                    maxDaysAhead: business.maxDaysAhead,
+                    concurrentCapacity: business.concurrentCapacity,
+                  }}
+                />
+              </div>
+            ),
+          },
+          {
+            id: "line",
+            label: "Line",
+            hashes: ["line"],
+            content: (
+              <div id="line">
+                <div className="panel-head">
+                  <h2>Line</h2>
+                </div>
+                <p className="settings-lead">
+                  Voice and timing for the agent that answers the phone.
+                </p>
+                <div className="settings-block">
+                  <h3>Voice</h3>
+                  <VoicePicker disabled={!canEdit} />
+                </div>
+                <div className="settings-block">
+                  <h3>Timing and responsiveness</h3>
+                  <TimingSettings
+                    initialResponsiveness={agent?.retellResponsiveness ?? null}
+                    initialInterruption={
+                      agent?.retellInterruptionSensitivity ?? null
+                    }
+                    defaultResponsiveness={RETELL_DEFAULT_RESPONSIVENESS}
+                    defaultInterruption={RETELL_DEFAULT_INTERRUPTION}
+                    disabled={!canEdit}
+                  />
+                </div>
+              </div>
+            ),
+          },
+        ]}
+      />
     </main>
   );
 }

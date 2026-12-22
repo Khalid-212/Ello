@@ -54,6 +54,8 @@ test("owner can turn on a menu and add an information-only item", async ({
   await expect(page.getByRole("heading", { name: "Booking settings" })).toBeVisible();
 
   await page.goto("/dashboard/settings");
+  await expect(page.getByRole("heading", { name: "Opening hours" })).not.toBeVisible();
+  await page.getByRole("tab", { name: "Catalog" }).click();
   await expect(page.getByRole("heading", { name: "Menu items" })).toHaveCount(0);
   await page.getByLabel("This business has a menu").check();
   await page.getByRole("button", { name: "Save menu setting" }).click();
@@ -61,22 +63,39 @@ test("owner can turn on a menu and add an information-only item", async ({
   await expect(page.getByRole("heading", { name: "Menu items" })).toBeVisible();
 
   const menu = page.locator("#menu");
-  await menu.getByLabel("Name").fill("Latte");
-  await menu.getByLabel("Description").fill("House latte");
-  await menu.getByLabel("Starting price (USD)").fill("4.50");
+  const menuAdd = menu.locator("form").filter({
+    has: page.getByRole("button", { name: "Add menu item" }),
+  });
+  await menuAdd.getByLabel("Name").fill("Latte");
+  await menuAdd.getByLabel("Description").fill("House latte");
+  await menuAdd.getByLabel("Starting price (USD)").fill("4.50");
+  await menuAdd.getByRole("button", { name: "Add menu item" }).click();
+  await expect(menu.locator(".offering-card")).toContainText("Latte");
+  await expect(menu.locator(".offering-card")).toContainText("House latte");
   await menu.getByRole("button", { name: "Add menu item" }).click();
-  await expect(menu.locator(".offering-card").getByLabel("Name")).toHaveValue(
-    "Latte",
-  );
+  await expect(menuAdd.getByLabel("Name")).toHaveValue("");
+  await expect(menuAdd.getByLabel("Description")).toHaveValue("");
+  await expect(menuAdd.getByLabel("Starting price (USD)")).toHaveValue("");
   await expect(
-    page.locator("#offerings .offering-card").getByLabel("Name"),
-  ).toHaveValue("Table for two");
+    page.locator("#offerings .offering-card"),
+  ).toContainText("Table for two");
+
+  await menuAdd.getByLabel("Name").fill("Mocha");
+  await menuAdd.getByLabel("Description").fill("Dark mocha");
+  await menuAdd.getByLabel("Starting price (USD)").fill("5");
+  await menuAdd.getByRole("button", { name: "Add menu item" }).click();
+  await expect(menu.locator(".offering-card")).toHaveCount(2);
+  await menu.getByRole("button", { name: "Add menu item" }).click();
+  await expect(menuAdd.getByLabel("Name")).toHaveValue("");
+  await expect(menuAdd.getByLabel("Description")).toHaveValue("");
+  await expect(menuAdd.getByLabel("Starting price (USD)")).toHaveValue("");
 
   await page.getByLabel("This business has a menu").uncheck();
   await page.getByRole("button", { name: "Save menu setting" }).click();
   await expect(page.getByRole("heading", { name: "Menu items" })).toHaveCount(0);
-  const mixedNames = page.locator("#offerings .offering-card").getByLabel("Name");
-  await expect(mixedNames).toHaveCount(2);
-  await expect(mixedNames.nth(0)).toHaveValue("Table for two");
-  await expect(mixedNames.nth(1)).toHaveValue("Latte");
+  const mixedCards = page.locator("#offerings .offering-card");
+  await expect(mixedCards).toHaveCount(3);
+  await expect(mixedCards.nth(0)).toContainText("Table for two");
+  await expect(mixedCards.nth(1)).toContainText("Latte");
+  await expect(mixedCards.nth(2)).toContainText("Mocha");
 });

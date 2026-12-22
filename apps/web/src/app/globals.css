@@ -199,6 +199,7 @@ select {
 .sidebar-logout:focus-visible,
 .sidebar-collapse:focus-visible,
 .panel-link:focus-visible,
+.settings-tab:focus-visible,
 .desk-table a:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
@@ -2387,6 +2388,140 @@ select {
 .offering-card {
   padding-bottom: 0.85rem;
   border-bottom: 1px solid var(--line);
+}
+
+.settings-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+}
+
+.settings-tab {
+  padding: 0.4rem 0.75rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.settings-tab:hover {
+  color: var(--ink);
+}
+
+.settings-tab.is-active {
+  background: var(--raise);
+  color: var(--ink);
+  box-shadow: 0 0 0 1px var(--line-strong) inset;
+}
+
+.settings-sheet .sheet-section {
+  border-top: 0;
+}
+
+.settings-sheet .sheet-section h2,
+.settings-block h3,
+.offering-add h3 {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.settings-lead {
+  margin: -0.35rem 0 0.95rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.settings-block + .settings-block {
+  margin-top: 1.15rem;
+  padding-top: 1.15rem;
+  border-top: 1px solid var(--line);
+}
+
+.settings-block h3 {
+  margin-bottom: 0.7rem;
+}
+
+.offering-add h3 {
+  margin-bottom: 0.15rem;
+}
+
+.offering-add-toggle {
+  align-self: flex-start;
+}
+
+.offering-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.75rem 1rem;
+  align-items: start;
+}
+
+.offering-row-copy {
+  min-width: 0;
+}
+
+.offering-row-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.offering-row-title strong {
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+
+.offering-copy {
+  margin: 0.28rem 0 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.offering-meta {
+  display: block;
+  margin-top: 0.35rem;
+  font-family: var(--font-code), ui-monospace, monospace;
+  font-size: 0.74rem;
+  letter-spacing: 0.02em;
+  color: var(--faint);
+}
+
+.offering-row-actions,
+.offering-edit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  justify-content: flex-end;
+}
+
+.offering-card-editing {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+@media (max-width: 760px) {
+  .offering-row {
+    grid-template-columns: 1fr;
+  }
+
+  .offering-row-actions,
+  .offering-edit-actions {
+    justify-content: flex-start;
+  }
 }
 
 .setup-later {
