@@ -13,6 +13,7 @@
     "deploy": "prisma migrate deploy",
     "seed": "tsx src/seed.ts",
     "reset": "prisma migrate reset",
+    "test": "tsx --test src/pool.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "prisma": {

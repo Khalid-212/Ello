@@ -17,7 +17,7 @@
     "start": "npm run start -w @ello/web",
     "lint": "npm run lint -w @ello/web",
     "typecheck": "npm run typecheck -w @ello/config && npm run typecheck -w @ello/db && npm run typecheck -w @ello/core && npm run typecheck -w @ello/voice-providers && npm run typecheck -w @ello/telephony && npm run typecheck -w @ello/voice && npm run typecheck -w @ello/web",
-    "test": "npm run test -w @ello/core && npm run test -w @ello/telephony",
+    "test": "npm run test -w @ello/db && npm run test -w @ello/core && npm run test -w @ello/telephony",
     "test:e2e": "npm run test:e2e -w @ello/web",
     "db:generate": "npm run generate -w @ello/db",
     "db:migrate": "npm run migrate -w @ello/db",

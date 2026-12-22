@@ -45,7 +45,7 @@ Open [http://localhost:3000](http://localhost:3000). Demo call: `/receptionist`.
 | `npm start` | Production server after `build` |
 | `npm run lint` | ESLint for the web app |
 | `npm run typecheck` | `tsc --noEmit` in every workspace |
-| `npm test` | Core + telephony Vitest suites (needs Docker Postgres) |
+| `npm test` | DB pool unit tests, plus core + telephony Vitest suites (needs Docker Postgres) |
 | `npm run db:generate` | Prisma client |
 | `npm run db:migrate` | Dev migrations |
 | `npm run db:deploy` | Apply migrations (`prisma migrate deploy`) |
