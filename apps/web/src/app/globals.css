@@ -400,6 +400,13 @@ select {
   line-height: 1.45;
 }
 
+.writing-assist {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+}
+
 .field input::placeholder {
   color: var(--faint);
 }

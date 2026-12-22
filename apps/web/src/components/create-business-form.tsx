@@ -1,11 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useState } from "react";
 import {
   createBusinessAction,
   type ActionState,
 } from "@/app/actions/business";
+import { WritingAssist } from "@/components/writing-assist";
 
 const INITIAL: ActionState = {};
 
@@ -24,6 +25,8 @@ export function CreateBusinessForm({
     ? defaultTimezone
     : "America/Chicago";
   const leaving = state.redirectTo === "/onboarding";
+  const [name, setName] = useState("");
+  const [about, setAbout] = useState("");
 
   useEffect(() => {
     if (!leaving) return;
@@ -41,7 +44,15 @@ export function CreateBusinessForm({
       ) : null}
       <label className="field">
         <span>Business name</span>
-        <input id="name" name="name" minLength={2} maxLength={80} required />
+        <input
+          id="name"
+          name="name"
+          minLength={2}
+          maxLength={80}
+          required
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+        />
       </label>
       <label className="field">
         <span>Timezone</span>
@@ -64,10 +75,23 @@ export function CreateBusinessForm({
           required
         />
       </label>
-      <label className="field">
-        <span>About</span>
-        <textarea id="about" name="about" />
-      </label>
+      <div className="field">
+        <label className="field">
+          <span>About</span>
+          <textarea
+            id="about"
+            name="about"
+            value={about}
+            onChange={(event) => setAbout(event.target.value)}
+          />
+        </label>
+        <WritingAssist
+          field="business_about"
+          value={about}
+          name={name}
+          onChange={setAbout}
+        />
+      </div>
       <label className="field">
         <span>Street</span>
         <input id="addressLine1" name="addressLine1" required />

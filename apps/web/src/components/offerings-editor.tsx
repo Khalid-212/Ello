@@ -6,6 +6,7 @@ import {
   setOfferingActiveAction,
   type SettingsActionState,
 } from "@/app/actions/settings";
+import { WritingAssist } from "@/components/writing-assist";
 
 const INITIAL: SettingsActionState = {};
 
@@ -34,6 +35,8 @@ function OfferingFields({
 }) {
   const [kind, setKind] = useState(offering?.kind ?? "BOOKABLE");
   const [priceKind, setPriceKind] = useState(offering?.priceKind ?? "FROM");
+  const [name, setName] = useState(offering?.name ?? "");
+  const [description, setDescription] = useState(offering?.description ?? "");
 
   return (
     <>
@@ -42,20 +45,31 @@ function OfferingFields({
         <span>Name</span>
         <input
           name="name"
-          defaultValue={offering?.name ?? ""}
+          value={name}
+          onChange={(event) => setName(event.target.value)}
           required
           disabled={disabled}
         />
       </label>
-      <label className="field">
-        <span>Description</span>
-        <textarea
-          name="description"
-          defaultValue={offering?.description ?? ""}
-          required
+      <div className="field">
+        <label className="field">
+          <span>Description</span>
+          <textarea
+            name="description"
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+            required
+            disabled={disabled}
+          />
+        </label>
+        <WritingAssist
+          field="offering_description"
+          value={description}
+          name={name}
           disabled={disabled}
+          onChange={setDescription}
         />
-      </label>
+      </div>
       <div className="field-pair">
         <label className="field">
           <span>Type</span>

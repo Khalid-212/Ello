@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createCampaignAction } from "@/app/actions/campaigns";
+import { WritingAssist } from "@/components/writing-assist";
 
 export function CampaignForm({
   numbers,
@@ -13,6 +14,9 @@ export function CampaignForm({
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [consentOnly, setConsentOnly] = useState(true);
+  const [name, setName] = useState("");
+  const [offerText, setOfferText] = useState("");
+  const [script, setScript] = useState("");
 
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -43,27 +47,54 @@ export function CampaignForm({
     <form className="invite-form" onSubmit={onSubmit}>
       <label className="field">
         <span>Name</span>
-        <input name="name" required maxLength={120} placeholder="Spring kids' cut" />
-      </label>
-      <label className="field">
-        <span>Offer</span>
-        <textarea
-          name="offerText"
+        <input
+          name="name"
           required
-          rows={3}
-          maxLength={2000}
-          placeholder="20% off a first haircut this month."
+          maxLength={120}
+          placeholder="Spring kids' cut"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
         />
       </label>
-      <label className="field">
-        <span>Script</span>
-        <textarea
-          name="script"
-          rows={4}
-          maxLength={4000}
-          placeholder="Say who you are, the offer, and that they can ask not to be called."
+      <div className="field">
+        <label className="field">
+          <span>Offer</span>
+          <textarea
+            name="offerText"
+            required
+            rows={3}
+            maxLength={2000}
+            placeholder="20% off a first haircut this month."
+            value={offerText}
+            onChange={(event) => setOfferText(event.target.value)}
+          />
+        </label>
+        <WritingAssist
+          field="campaign_offer"
+          value={offerText}
+          name={name}
+          onChange={setOfferText}
         />
-      </label>
+      </div>
+      <div className="field">
+        <label className="field">
+          <span>Script</span>
+          <textarea
+            name="script"
+            rows={4}
+            maxLength={4000}
+            placeholder="Say who you are, the offer, and that they can ask not to be called."
+            value={script}
+            onChange={(event) => setScript(event.target.value)}
+          />
+        </label>
+        <WritingAssist
+          field="campaign_script"
+          value={script}
+          name={name || offerText}
+          onChange={setScript}
+        />
+      </div>
       <div className="field-pair">
         <label className="field">
           <span>From number</span>

@@ -1,10 +1,11 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import {
   updateBusinessProfileAction,
   type SettingsActionState,
 } from "@/app/actions/settings";
+import { WritingAssist } from "@/components/writing-assist";
 
 const INITIAL: SettingsActionState = {};
 
@@ -32,6 +33,8 @@ export function BusinessProfileForm({
     updateBusinessProfileAction,
     INITIAL,
   );
+  const [name, setName] = useState(business.name);
+  const [about, setAbout] = useState(business.about ?? "");
 
   return (
     <form className="auth-form" action={action}>
@@ -39,7 +42,8 @@ export function BusinessProfileForm({
         <span>Business name</span>
         <input
           name="name"
-          defaultValue={business.name}
+          value={name}
+          onChange={(event) => setName(event.target.value)}
           minLength={2}
           maxLength={80}
           required
@@ -81,14 +85,24 @@ export function BusinessProfileForm({
           />
         </label>
       </div>
-      <label className="field">
-        <span>About</span>
-        <textarea
-          name="about"
-          defaultValue={business.about ?? ""}
+      <div className="field">
+        <label className="field">
+          <span>About</span>
+          <textarea
+            name="about"
+            value={about}
+            onChange={(event) => setAbout(event.target.value)}
+            disabled={disabled}
+          />
+        </label>
+        <WritingAssist
+          field="business_about"
+          value={about}
+          name={name}
           disabled={disabled}
+          onChange={setAbout}
         />
-      </label>
+      </div>
       <label className="field">
         <span>Street</span>
         <input

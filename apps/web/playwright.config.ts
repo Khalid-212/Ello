@@ -46,6 +46,7 @@ export default defineConfig({
       PORT: String(port),
       AUTH_MAILBOX: "1",
       AUTH_MAILBOX_FILE: "/tmp/ello-e2e-mailbox.jsonl",
+      WRITING_ASSIST_FAKE: "1",
       BETTER_AUTH_URL: baseURL,
       DATABASE_URL: testDatabaseUrl,
       DIRECT_URL: testDatabaseUrl,

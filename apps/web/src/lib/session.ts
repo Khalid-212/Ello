@@ -27,6 +27,39 @@ export async function getSession() {
   return auth.api.getSession({ headers: await headers() });
 }
 
+export function internalPath(
+  value: string | undefined,
+  fallback = "/dashboard",
+) {
+  if (
+    !value ||
+    !value.startsWith("/") ||
+    value.startsWith("//") ||
+    value.includes("\\")
+  ) {
+    return fallback;
+  }
+  return value;
+}
+
+export function signedInPath(value: string | undefined) {
+  const path = internalPath(value);
+  if (
+    path === "/sign-in" ||
+    path.startsWith("/sign-in/") ||
+    path === "/sign-up" ||
+    path.startsWith("/sign-up/")
+  ) {
+    return "/dashboard";
+  }
+  return path;
+}
+
+export async function redirectIfSignedIn(nextPath = "/dashboard") {
+  const session = await getSession();
+  if (session?.user) redirect(internalPath(nextPath));
+}
+
 export async function requireUser() {
   const session = await getSession();
   if (!session?.user) redirect("/sign-in");

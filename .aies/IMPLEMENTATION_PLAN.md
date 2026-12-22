@@ -6,7 +6,9 @@
 > accepted. Parts 1–5 completed 2026-12-10 (M1 live PSTN still owner-blocked).
 > **No further part is authorized.** Part 6a was authorized 2026-12-19 and
 > built. Part 6b Public Line was authorized 2026-12-20 and built. The rest of
-> Part 6 remains unauthorized.
+> Part 6 remains unauthorized. Signed-in landing/auth was authorized and built
+> 2026-12-22. AI writing help was authorized and built 2026-12-22. Cafe menu
+> and Line sharing stay unauthorized.
 > **v0.3 note (2026-12-09):** Wozena trial recorded in `COMPETITIVE_RESEARCH.md`.
 > Parts 1–10 are unchanged in scope. UX details added to Parts 6–7. A later
 > horizon (outbound + Texta SMS) is listed after Part 10 and is **not** authorized.
@@ -263,6 +265,23 @@ Size guide: S ≈ 1–3 days · M ≈ 3–7 days · L ≈ 1–2 weeks (one devel
   - [ ] Live Retell audio on the public Line was not placed.
 - **Risks:** public paid Retell sessions; public booking writes; slug guessing
   equals a public phone number.
+
+### Signed-in landing and auth pages  `[x]`  · S
+- **Status 2026-12-22:** authorized and built. Spec:
+  `.aies/features/signed-in-entry.md`. A signed-in visitor still sees the
+  landing page, with Open desk instead of Sign in / Get started. `/sign-in`
+  and `/sign-up` redirect to the desk.
+- **Outcome:** after login, the marketing page and auth forms no longer invite
+  a second sign-in.
+- **Acceptance criteria:** A1–A6 in the feature spec.
+
+### AI writing help  `[x]`  · S
+- **Status 2026-12-22:** authorized and built. Spec:
+  `.aies/features/ai-writing-assist.md`. Offering description, About, campaign
+  offer, and campaign script have Draft with AI / Fix with AI. The owner still
+  saves. Tests use a fake writer.
+- **Outcome:** an owner can draft or clean those writing fields before saving.
+- **Acceptance criteria:** W1–W7 in the feature spec.
 
 ### Part 6 — Self-serve onboarding & business settings  `[ ]`  · L
 - **Outcome:** a new business completes a guided setup (details, hours, services,

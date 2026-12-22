@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { CallShowcase } from "@/components/call-showcase";
+import { getSession } from "@/lib/session";
 import "./landing.css";
+
+export const instant = false;
 
 const OUTCOMES = [
   {
@@ -146,7 +149,10 @@ function Direction({ direction }: { direction: string }) {
   );
 }
 
-export default function Home() {
+export default async function Home() {
+  const session = await getSession();
+  const signedIn = Boolean(session?.user);
+
   return (
     <div className="lp">
       <a className="lp-skip" href="#main">
@@ -163,10 +169,18 @@ export default function Home() {
             <a href="#answer">Answering</a>
             <a href="#campaigns">Campaigns</a>
             <a href="#desk">The desk</a>
-            <Link href="/sign-in">Sign in</Link>
-            <Link className="lp-nav-cta" href="/sign-up">
-              Get started
-            </Link>
+            {signedIn ? (
+              <Link className="lp-nav-cta" href="/dashboard">
+                Open desk
+              </Link>
+            ) : (
+              <>
+                <Link href="/sign-in">Sign in</Link>
+                <Link className="lp-nav-cta" href="/sign-up">
+                  Get started
+                </Link>
+              </>
+            )}
           </nav>
         </div>
       </header>
@@ -191,8 +205,11 @@ export default function Home() {
                   doesn’t get lost in a text thread.
                 </p>
                 <div className="lp-actions">
-                  <Link className="lp-btn lp-btn-primary" href="/sign-up">
-                    Get started
+                  <Link
+                    className="lp-btn lp-btn-primary"
+                    href={signedIn ? "/dashboard" : "/sign-up"}
+                  >
+                    {signedIn ? "Open desk" : "Get started"}
                     <Arrow />
                   </Link>
                   <a className="lp-btn lp-btn-quiet" href="#answer">
@@ -362,13 +379,18 @@ export default function Home() {
               <span>Make the ones that matter.</span>
             </h2>
             <div className="lp-actions">
-              <Link className="lp-btn lp-btn-primary" href="/sign-up">
-                Get started
+              <Link
+                className="lp-btn lp-btn-primary"
+                href={signedIn ? "/dashboard" : "/sign-up"}
+              >
+                {signedIn ? "Open desk" : "Get started"}
                 <Arrow />
               </Link>
-              <Link className="lp-btn lp-btn-quiet" href="/sign-in">
-                Sign in
-              </Link>
+              {signedIn ? null : (
+                <Link className="lp-btn lp-btn-quiet" href="/sign-in">
+                  Sign in
+                </Link>
+              )}
             </div>
           </div>
         </section>
@@ -383,7 +405,11 @@ export default function Home() {
           <nav className="lp-foot-links" aria-label="Footer">
             <a href="#answer">Answering</a>
             <a href="#campaigns">Campaigns</a>
-            <Link href="/sign-in">Sign in</Link>
+            {signedIn ? (
+              <Link href="/dashboard">Open desk</Link>
+            ) : (
+              <Link href="/sign-in">Sign in</Link>
+            )}
             <span>© 2026 Ello</span>
           </nav>
         </div>

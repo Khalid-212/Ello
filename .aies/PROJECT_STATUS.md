@@ -1,6 +1,6 @@
 # Project Status — Ello
 
-**Last updated:** 2026-12-20
+**Last updated:** 2026-12-22
 
 ## Decisions 2026-12-11
 - Scope change: outbound AI calling campaigns (Texta subscribers, offers) pulled
@@ -20,6 +20,10 @@
 - **Part C authorized (2026-12-14)** — foundations in progress; live dials gated.
 
 ## Next action *(required)*
+- AI writing help is built. Do not start the cafe menu or public Line sharing
+  until that next item is authorized.
+- Remaining questions before those items: how a business is marked
+  cafe/restaurant; where the copy-link control lives.
 - Part 6b Public Line is built. Do not start the rest of Part 6 (number
   purchase, test call, go-live) until that part is authorized.
 - Part 6a is built.
@@ -30,6 +34,13 @@
   Apply pending Prisma migrations on that database only.
 
 ## Current work *(required)*
+- Signed-in entry `[x]`: a signed-in visit to `/` shows Open desk. `/sign-in`
+  and `/sign-up` redirect to the desk. Spec: `.aies/features/signed-in-entry.md`.
+- AI writing help `[x]`: Draft with AI / Fix with AI on offering description,
+  About, campaign offer, and campaign script. Spec:
+  `.aies/features/ai-writing-assist.md`.
+- Queued, not authorized: cafe/restaurant menu, copy public Line link. Draft
+  notes are in `.aies/features/`.
 - Part 6b `[x]`: LIVE businesses have a signed-out `/call/[slug]` Line. Public
   starts are rate-limited. `/receptionist` stays signed-in for DRAFT tests.
   Live Retell audio on the public page was not placed.
@@ -73,6 +84,11 @@
 - Part 6b — Public Line (2026-12-20). `/call/[slug]` is open for LIVE
   businesses; public starts write real bookings and messages; `/receptionist`
   stays signed-in.
+- Signed-in entry (2026-12-22). Landing CTAs switch to Open desk; signed-in
+  `/sign-in` and `/sign-up` no longer show those forms.
+- AI writing help (2026-12-22). Owners can draft or fix offering descriptions,
+  About, campaign offers, and campaign scripts. Staff cannot. Tests use a fake
+  writer.
 
 ## Remaining *(required)*
 | Part | Status | Notes |
@@ -99,6 +115,8 @@
   `AUTH_MAILBOX=1` (local/e2e only). Do not set that flag in production.
 - Public call start rate limit is in-memory per process, keyed by the first
   `x-forwarded-for` hop.
+- Writing-assist rate limit is in-memory per process, keyed by signed-in user
+  id (20 calls / 10 minutes).
 - Manual Gemini Live browser latency was not measured in Part 4 verification.
 - Operator alert for unassigned/draft/suspended inbound is `console.error` with
   redacted E.164, not a pager.

@@ -19,6 +19,17 @@ async function capturedEmail(page: Page, to: string, kind?: string) {
   return response.json() as Promise<{ url?: string }>;
 }
 
+test("signed-out landing still offers sign in and get started", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "Sign in" }).first()).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Get started" }).first(),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open desk" })).toHaveCount(0);
+});
+
 test("unauthenticated writes and dashboard are rejected", async ({ request, page }) => {
   const tools = await request.post("/api/voice/session", {
     data: { language: "en" },
@@ -41,6 +52,11 @@ test("unauthenticated writes and dashboard are rejected", async ({ request, page
 
   const memberCall = await request.post("/api/retell/web-call");
   expect(memberCall.status()).toBe(401);
+
+  const writing = await request.post("/api/writing/assist", {
+    data: { field: "offering_description", name: "Checkup" },
+  });
+  expect(writing.status()).toBe(401);
 });
 
 test("sign up, verify, create business, invite, staff login", async ({
@@ -93,6 +109,13 @@ test("sign up, verify, create business, invite, staff login", async ({
   await expect(page.getByRole("heading", { name: "Cedar Hill Dental" })).toBeVisible();
   await expect(page.getByText("Finish setup")).toHaveCount(0);
 
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "Open desk" }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Sign in" })).toHaveCount(0);
+  await page.goto("/sign-in");
+  await expect(page).toHaveURL(/\/dashboard/);
+  await page.goto("/dashboard");
+
   await page.getByRole("link", { name: "Line" }).click();
   await expect(page).toHaveURL(/\/receptionist/);
   await expect(page.getByRole("heading", { name: "Line" })).toBeVisible();
@@ -125,5 +148,41 @@ test("sign up, verify, create business, invite, staff login", async ({
     staffPage.getByRole("heading", { name: "Cedar Hill Dental" }),
   ).toBeVisible();
   await expect(staffPage.getByText("staff", { exact: true })).toBeVisible();
+  const staffWriting = await staffPage.request.post("/api/writing/assist", {
+    data: { field: "offering_description", name: "Checkup" },
+  });
+  expect(staffWriting.status()).toBe(403);
   await staffPage.close();
+});
+
+test("signed-in visitors skip login and see Open desk", async ({ page }) => {
+  const email = uniqueEmail("e2e-signed-in");
+
+  await page.goto("/sign-up");
+  await page.getByLabel("Name").fill("Riley Signed");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible({
+    timeout: 15_000,
+  });
+  const verify = await capturedEmail(page, email, "verification");
+  expect(verify.url).toBeTruthy();
+  await page.goto(verify.url!);
+
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "Open desk" }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Sign in" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Get started" })).toHaveCount(0);
+
+  await page.goto("/sign-in");
+  await expect(page).toHaveURL(/\/onboarding/);
+  await expect(page.getByRole("heading", { name: "Sign in" })).toHaveCount(0);
+
+  await page.goto("/sign-up");
+  await expect(page).toHaveURL(/\/onboarding/);
+  await expect(page.getByRole("heading", { name: "Create account" })).toHaveCount(0);
+
+  await page.goto("/sign-in?next=//evil.example");
+  await expect(page).toHaveURL(/\/onboarding/);
 });

@@ -1,5 +1,6 @@
 import { AuthForms } from "@/components/auth-forms";
 import { AuthFrame } from "@/components/auth-frame";
+import { redirectIfSignedIn, signedInPath } from "@/lib/session";
 
 export const instant = false;
 
@@ -9,7 +10,10 @@ export default async function SignInPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = await searchParams;
-  const nextPath = typeof params.next === "string" ? params.next : "/dashboard";
+  const nextPath = signedInPath(
+    typeof params.next === "string" ? params.next : undefined,
+  );
+  await redirectIfSignedIn(nextPath);
   return (
     <AuthFrame>
       <main className="auth-shell">
@@ -18,7 +22,7 @@ export default async function SignInPage({
         <AuthForms
           mode="sign-in"
           googleEnabled={Boolean(process.env.GOOGLE_CLIENT_ID)}
-          nextPath={nextPath.startsWith("/") ? nextPath : "/dashboard"}
+          nextPath={nextPath}
         />
       </main>
     </AuthFrame>

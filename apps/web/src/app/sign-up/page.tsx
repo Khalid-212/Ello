@@ -1,9 +1,11 @@
 import { AuthForms } from "@/components/auth-forms";
 import { AuthFrame } from "@/components/auth-frame";
+import { redirectIfSignedIn } from "@/lib/session";
 
 export const instant = false;
 
-export default function SignUpPage() {
+export default async function SignUpPage() {
+  await redirectIfSignedIn();
   return (
     <AuthFrame>
       <main className="auth-shell">
