@@ -64,7 +64,8 @@ the place that fills it. When those three are done, the reminder is removed.
   clear the setup reminder. Adding the first bookable offering adds that step.
 - [x] **S8** The setup reminder sits above Notifications, lists missing steps, links
   each step to its editor, and is absent when location, confirmed hours, and at least
-  one active offering are saved.
+  one active offering are saved. *(2026-12-25: Finish setup now stays until the
+  business is LIVE; see `.aies/features/go-live.md` G6.)*
 - [x] **S9** Settings can edit business details, location, hours, offerings, prices,
   and booking settings, plus the existing voice and timing controls.
 - [x] **S10** Owner and admin can edit. Staff can view Settings and cannot save.

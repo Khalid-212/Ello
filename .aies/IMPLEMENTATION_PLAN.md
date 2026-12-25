@@ -6,10 +6,12 @@
 > accepted. Parts 1–5 completed 2026-12-10 (M1 live PSTN still owner-blocked).
 > **No further part is authorized.** Part 6a was authorized 2026-12-19 and
 > built. Part 6b Public Line was authorized 2026-12-20 and built. The rest of
-> Part 6 remains unauthorized. Signed-in landing/auth was authorized and built
-> 2026-12-22. AI writing help was authorized and built 2026-12-22. Cafe menu
-> was authorized and built 2026-12-22. Line sharing was authorized and built
-> 2026-12-22.
+> Part 6 was authorized 2026-12-25 and built: number setup, test call, go live,
+> and the setup checklist. Custom booking fields, extra persona wizard steps,
+> vertical presets, real number purchase, and O9 stay out of that pass.
+> Signed-in landing/auth was authorized and built 2026-12-22. AI writing help
+> was authorized and built 2026-12-22. Cafe menu was authorized and built
+> 2026-12-22. Line sharing was authorized and built 2026-12-22.
 > **v0.3 note (2026-12-09):** Wozena trial recorded in `COMPETITIVE_RESEARCH.md`.
 > Parts 1–10 are unchanged in scope. UX details added to Parts 6–7. A later
 > horizon (outbound + Texta SMS) is listed after Part 10 and is **not** authorized.
@@ -306,9 +308,14 @@ Size guide: S ≈ 1–3 days · M ≈ 3–7 days · L ≈ 1–2 weeks (one devel
 - **Verification:** `publicLineShare` unit tests; Playwright DRAFT not-ready
   and LIVE copy; browser DRAFT/LIVE Line at 375 / 768 / 1024 / 1440.
 - **Risks:** copied URL is a public caller link, same as sharing a phone
-  number. Go-live UI is still unbuilt, so most new businesses stay DRAFT.
+  number.
 
-### Part 6 — Self-serve onboarding & business settings  `[ ]`  · L
+### Part 6 — Self-serve onboarding & business settings  `[~]`  · L
+- **Status 2026-12-25:** rest of Part 6 authorized and built. Spec:
+  `.aies/features/go-live.md`. Owner decisions: LIVE does not require a phone
+  number; number UI uses the fake adapter; custom booking fields, extra persona
+  wizard steps, vertical presets, real Retell/Telnyx purchase, live forwarding
+  verification, and O9 stay out of this pass.
 - **Outcome:** a new business completes a guided setup (details, hours, services,
   booking fields, agent persona) and gets a number or forwarding instructions. It then
   places a test call and goes live, with no operator help. A persistent setup
@@ -321,11 +328,17 @@ Size guide: S ≈ 1–3 days · M ≈ 3–7 days · L ≈ 1–2 weeks (one devel
 - **Dependencies:** Parts 3–5
 - **Acceptance criteria:** onboarding O6–O9; booking-system B9; telephony P9.
 - **Verification:**
-  - [ ] Playwright: sign up → wizard → number → test call token issued → go live.
-  - [ ] Responsive check (360 px, tablet, desktop) via `responsive-verification`.
-  - [ ] Audit log entries for each config change.
+  - [x] Playwright: sign up → wizard → number → test call token issued → go live.
+  - [x] Playwright: go live without a number; take offline closes the public link.
+  - [x] Responsive check of Numbers at 375 / 768 / 1024 / 1440.
+  - [x] Audit log entries for number assign, forwarding, and release.
+  - [ ] Audit log assertions for go live and take offline (writes exist; tests
+    do not assert those rows).
+  - [ ] Booking-system B9 custom fields.
+  - [ ] O9 usability study.
+  - [ ] Live Retell audio on the test-call step.
 - **Risks:** onboarding UX quality drives the 15-minute success metric; usability
-  test with 2–3 real business owners.
+  test with 2–3 real business owners. Real number purchase stays gated.
 
 ### Part 7 — Dashboard operations, follow-ups & notifications  `[ ]`  · M
 - **Outcome:** staff can work the phone line daily: call list/filter/detail with

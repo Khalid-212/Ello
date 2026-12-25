@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import {
+  saveAgentGuide,
   saveBookingSettings,
   saveOffering,
   saveOpeningHours,
@@ -115,6 +116,25 @@ export async function setMenuEnabledAction(
     await setMenuEnabled(member.ctx, formData.get("menuEnabled") === "on");
     refreshSettings();
     return { saved: "Menu setting saved." };
+  } catch (error) {
+    return { error: messageOf(error) };
+  }
+}
+
+export async function saveAgentGuideAction(
+  _prev: SettingsActionState,
+  formData: FormData,
+): Promise<SettingsActionState> {
+  try {
+    const member = await requirePageMember();
+    await saveAgentGuide(member.ctx, {
+      greeting: String(formData.get("greeting") ?? ""),
+      disclosureEnabled: formData.get("disclosureEnabled") === "on",
+      knowledge: String(formData.get("knowledge") ?? ""),
+    });
+    refreshSettings();
+    revalidatePath("/receptionist");
+    return { saved: "Greeting and guide saved." };
   } catch (error) {
     return { error: messageOf(error) };
   }

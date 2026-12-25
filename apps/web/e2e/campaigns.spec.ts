@@ -49,6 +49,8 @@ test("campaign wizard checks consent and does not dial", async ({ page }) => {
   await page.getByRole("button", { name: "Add offering" }).click();
   await expect(page.getByRole("heading", { name: "Booking settings" })).toBeVisible();
   await page.getByRole("button", { name: "Save booking settings" }).click();
+  await expect(page.getByRole("heading", { name: "Phone number" })).toBeVisible();
+  await page.getByRole("link", { name: "Finish later" }).click();
   await expect(page).toHaveURL(/\/dashboard/);
   await expect(page.getByRole("heading", { name: "Little Cuts" })).toBeVisible();
 

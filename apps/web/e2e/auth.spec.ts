@@ -105,6 +105,12 @@ test("sign up, verify, create business, invite, staff login", async ({
   await page.getByRole("button", { name: "Add offering" }).click();
   await expect(page.getByRole("heading", { name: "Booking settings" })).toBeVisible();
   await page.getByRole("button", { name: "Save booking settings" }).click();
+  await expect(page.getByRole("heading", { name: "Phone number" })).toBeVisible();
+  await page.getByRole("link", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { name: "Place a test call" })).toBeVisible();
+  await page.getByRole("link", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { name: "Go live" })).toBeVisible();
+  await page.getByRole("button", { name: "Go live" }).click();
   await expect(page).toHaveURL(/\/dashboard/);
   await expect(page.getByRole("heading", { name: "Cedar Hill Dental" })).toBeVisible();
   await expect(page.getByText("Finish setup")).toHaveCount(0);

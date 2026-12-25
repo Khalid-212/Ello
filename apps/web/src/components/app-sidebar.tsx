@@ -53,7 +53,7 @@ export type NotifyItem = {
 };
 
 export type SetupNotice = {
-  missing: Array<{ id: string; label: string; href: string }>;
+  missing: Array<{ id: string; label: string; href: string; hint?: string }>;
   done: number;
   total: number;
 };
@@ -149,7 +149,9 @@ export function AppSidebar({
                   <li key={step.id}>
                     <Link href={step.href}>
                       <strong>{step.label}</strong>
-                      <span>Add this so callers get the right answer.</span>
+                      <span>
+                        {step.hint ?? "Add this so callers get the right answer."}
+                      </span>
                     </Link>
                   </li>
                 ))}

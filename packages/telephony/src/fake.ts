@@ -72,20 +72,27 @@ export class FakeTelephonyProvider implements TelephonyProvider {
   }
 
   async searchNumbers(areaCode: string): Promise<AvailableNumber[]> {
-    return [
-      {
-        e164: `+1512${areaCode.slice(0, 3).padEnd(7, "0")}`.slice(0, 12),
-        providerNumberId: `fake-${areaCode}`,
-        locality: "Austin",
-        region: "TX",
-      },
-    ];
+    const code = areaCode.replace(/\D/g, "").slice(0, 3);
+    if (!/^[2-9]\d{2}$/.test(code)) return [];
+    return Array.from({ length: 8 }, (_, index) => {
+      const line = String(200 + index).padStart(4, "0");
+      const e164 = `+1${code}555${line}`;
+      return {
+        e164,
+        providerNumberId: e164,
+        locality: "Local",
+        region: "US",
+      };
+    });
   }
 
   async buyNumber(providerNumberId: string): Promise<PurchasedNumber> {
+    if (!/^\+1[2-9]\d{9}$/.test(providerNumberId)) {
+      throw new Error("Unknown number.");
+    }
     this.purchased.push(providerNumberId);
     return {
-      e164: "+15125550199",
+      e164: providerNumberId,
       providerNumberId,
     };
   }

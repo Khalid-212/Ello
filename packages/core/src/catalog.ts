@@ -3,7 +3,11 @@ import { auditActorType, businessWhere, tenantWhere, type TenantContext } from "
 import { canEditBusiness } from "./roles";
 import { isUsTimeZone, SLOT_INTERVALS } from "./time";
 import { parseUsE164 } from "./phone";
-import { formatPriceFromCents } from "./business";
+import {
+  currentAgentConfig,
+  DEFAULT_DISCLOSURE,
+  formatPriceFromCents,
+} from "./business";
 
 export const SERVICE_KINDS = ["BOOKABLE", "INFO"] as const;
 export const PRICE_KINDS = ["FIXED", "FROM", "AFTER_INSPECTION"] as const;
@@ -63,6 +67,15 @@ export type BookingSettingsInput = {
   maxDaysAhead: number;
   concurrentCapacity: number;
 };
+
+export type AgentGuideInput = {
+  greeting: string;
+  disclosureEnabled: boolean;
+  knowledge: string;
+};
+
+const GREETING_MAX = 300;
+const KNOWLEDGE_MAX = 20_000;
 
 const HH_MM = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
@@ -447,6 +460,45 @@ export async function setOfferingActive(
   await touchRetell(ctx.businessId);
   await writeAudit(ctx, "business.offering.active", "Service", updated.id, {
     active,
+  });
+  return updated;
+}
+
+export async function saveAgentGuide(ctx: TenantContext, input: AgentGuideInput) {
+  assertEditor(ctx);
+  const greeting = input.greeting.trim();
+  if (greeting.length < 8 || greeting.length > GREETING_MAX) {
+    throw new Error("Greeting must be 8–300 characters.");
+  }
+  if (/\bello\b/i.test(greeting)) {
+    throw new Error("Greeting cannot include a personal agent name.");
+  }
+  const knowledge = input.knowledge.trim();
+  if (knowledge.length > KNOWLEDGE_MAX) {
+    throw new Error("General guide must be 20,000 characters or fewer.");
+  }
+
+  const business = await prisma.business.findFirst({
+    where: businessWhere(ctx),
+    include: { agentConfigs: { orderBy: { version: "desc" }, take: 1 } },
+  });
+  if (!business) throw new Error("Business not found.");
+  const agent = currentAgentConfig(business);
+  if (!agent) throw new Error("Agent config missing.");
+
+  const updated = await prisma.agentConfig.update({
+    where: { id: agent.id },
+    data: {
+      greeting,
+      disclosure: input.disclosureEnabled ? DEFAULT_DISCLOSURE : null,
+      knowledge: knowledge || null,
+    },
+  });
+  await touchRetell(ctx.businessId);
+  await writeAudit(ctx, "business.agent.update", "AgentConfig", updated.id, {
+    greeting: updated.greeting,
+    disclosureEnabled: Boolean(updated.disclosure),
+    knowledgeLength: updated.knowledge?.length ?? 0,
   });
   return updated;
 }

@@ -5,6 +5,7 @@ import { createBusinessWithDefaults } from "./business";
 import {
   formatOfferingPrice,
   getSetupStatus,
+  saveAgentGuide,
   saveBookingSettings,
   saveOffering,
   saveOpeningHours,
@@ -236,6 +237,37 @@ describe("catalog setup", () => {
       offerings: [{ name: "Haircut", kind: "BOOKABLE" }],
       menu: [{ name: "Latte", kind: "INFO" }],
     });
+  });
+
+  it("lets an owner save greeting, disclosure, and the general guide", async () => {
+    const owner = await shop("owner");
+    const staff = { ...owner.ctx, role: "staff" as const };
+    await expect(
+      saveAgentGuide(staff, {
+        greeting: "Hello, you've reached Catalog Shop. How can I help you today?",
+        disclosureEnabled: true,
+        knowledge: "Parking is behind the shop.",
+      }),
+    ).rejects.toThrow(/owner or admin/);
+
+    const saved = await saveAgentGuide(owner.ctx, {
+      greeting: "Hello, you've reached Catalog Shop. How can I help you today?",
+      disclosureEnabled: true,
+      knowledge: "Parking is behind the shop.",
+    });
+    expect(saved.greeting).toBe(
+      "Hello, you've reached Catalog Shop. How can I help you today?",
+    );
+    expect(saved.disclosure).toBe("I'm an AI assistant for this business.");
+    expect(saved.knowledge).toBe("Parking is behind the shop.");
+
+    const cleared = await saveAgentGuide(owner.ctx, {
+      greeting: "Thanks for calling Catalog Shop. How can I help?",
+      disclosureEnabled: false,
+      knowledge: "  ",
+    });
+    expect(cleared.disclosure).toBeNull();
+    expect(cleared.knowledge).toBeNull();
   });
 
   it("lets an owner turn the menu on and rejects staff", async () => {

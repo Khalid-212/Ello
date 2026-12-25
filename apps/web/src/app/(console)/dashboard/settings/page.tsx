@@ -1,4 +1,6 @@
 import {
+  activeDisclosure,
+  DEFAULT_DISCLOSURE,
   RETELL_DEFAULT_INTERRUPTION,
   RETELL_DEFAULT_RESPONSIVENESS,
   US_TIMEZONES,
@@ -6,8 +8,10 @@ import {
   currentAgentConfig,
   getBusinessForTenant,
   listOfferingsForTenant,
+  spokenGreeting,
   splitOfferingsForMenu,
 } from "@ello/core";
+import { AgentGuideForm } from "@/components/agent-guide-form";
 import { BookingSettingsForm } from "@/components/booking-settings-form";
 import { BusinessProfileForm } from "@/components/business-profile-form";
 import { HoursForm } from "@/components/hours-form";
@@ -48,8 +52,8 @@ export default async function SettingsPage() {
         <p className="page-eyebrow">Settings</p>
         <h1>Business settings</h1>
         <p className="dashboard-sub">
-          Callers hear the details, hours, offerings, and prices saved here.
-          Voice and timing stay on this page too.
+          Callers hear the details, hours, offerings, greeting, and guide saved
+          here. Voice and timing stay on this page too.
         </p>
       </header>
 
@@ -156,6 +160,29 @@ export default async function SettingsPage() {
                     maxDaysAhead: business.maxDaysAhead,
                     concurrentCapacity: business.concurrentCapacity,
                   }}
+                />
+              </div>
+            ),
+          },
+          {
+            id: "agent",
+            label: "Agent",
+            hashes: ["agent", "greeting", "guide"],
+            content: (
+              <div id="agent">
+                <div className="panel-head">
+                  <h2>Greeting and guide</h2>
+                </div>
+                <p className="settings-lead">
+                  What callers hear first, whether the line discloses that it
+                  uses an AI assistant, and extra facts the agent can use.
+                </p>
+                <AgentGuideForm
+                  disabled={!canEdit}
+                  greeting={spokenGreeting(business.name, agent?.greeting)}
+                  disclosureEnabled={Boolean(activeDisclosure(agent?.disclosure))}
+                  knowledge={agent?.knowledge ?? ""}
+                  disclosureLine={DEFAULT_DISCLOSURE}
                 />
               </div>
             ),

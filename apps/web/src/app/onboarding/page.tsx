@@ -2,8 +2,11 @@ import { redirect } from "next/navigation";
 import {
   US_TIMEZONES,
   activeOrganizationId,
+  canEditBusiness,
   firstOrganizationIdForUser,
+  getAssignedNumber,
   getBusinessForTenant,
+  getLaunchStatus,
   getSetupStatus,
   getTenantContextForUser,
   listOfferingsForTenant,
@@ -29,6 +32,9 @@ export default async function OnboardingPage({
   let business = null;
   let offerings: Awaited<ReturnType<typeof listOfferingsForTenant>> = [];
   let setup = null;
+  let launch = null;
+  let assigned = null;
+  let canEdit = false;
 
   if (organizationId) {
     const ctx = await getTenantContextForUser(session.user.id, organizationId);
@@ -36,7 +42,10 @@ export default async function OnboardingPage({
       business = await getBusinessForTenant(ctx);
       offerings = await listOfferingsForTenant(ctx);
       setup = await getSetupStatus(ctx);
-      if (setup?.complete) redirect("/dashboard");
+      launch = await getLaunchStatus(ctx);
+      assigned = await getAssignedNumber(ctx);
+      canEdit = canEditBusiness(ctx.role);
+      if (launch?.live) redirect("/dashboard");
     }
   }
 
@@ -48,6 +57,10 @@ export default async function OnboardingPage({
         business={business}
         offerings={offerings}
         setup={setup}
+        launch={launch}
+        assigned={assigned}
+        canEdit={canEdit}
+        usingFakeNumbers={process.env.NUMBER_PURCHASE_LIVE !== "1"}
         requestedStep={step}
       />
       <SignOutButton />

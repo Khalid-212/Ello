@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { BookingSettingsForm } from "@/components/booking-settings-form";
 import { CreateBusinessForm } from "@/components/create-business-form";
+import { GoLivePanel } from "@/components/go-live-panel";
 import { HoursForm } from "@/components/hours-form";
+import { NumberSetup } from "@/components/number-setup";
 import { OfferingsEditor } from "@/components/offerings-editor";
-import type { SetupStatus } from "@ello/core";
+import type { LaunchStatus, SetupStatus } from "@ello/core";
 
 export function SetupWizard({
   emailVerified,
@@ -11,11 +13,16 @@ export function SetupWizard({
   business,
   offerings,
   setup,
+  launch,
+  assigned,
+  canEdit,
+  usingFakeNumbers,
   requestedStep,
 }: {
   emailVerified: boolean;
   timezones: readonly string[];
   business: {
+    phone: string;
     openingHours: Array<{
       dayOfWeek: number;
       openTime: string | null;
@@ -38,20 +45,33 @@ export function SetupWizard({
     active: boolean;
   }>;
   setup: SetupStatus | null;
+  launch: LaunchStatus | null;
+  assigned: { e164: string; forwardedFromE164: string | null } | null;
+  canEdit: boolean;
+  usingFakeNumbers: boolean;
   requestedStep?: string;
 }) {
   const missing = setup?.missing.map((item) => item.id) ?? [];
+  const catalogDone = Boolean(setup?.complete);
+  const launchStep =
+    requestedStep === "test" || requestedStep === "live"
+      ? requestedStep
+      : "number";
   const step = !business
     ? "business"
     : requestedStep === "hours" ||
         requestedStep === "offerings" ||
         requestedStep === "booking"
       ? requestedStep
-      : missing.includes("hours")
-        ? "hours"
-        : missing.includes("offerings") || offerings.length === 0
-          ? "offerings"
-          : (setup?.missing[0]?.id ?? "done");
+      : !catalogDone
+        ? missing.includes("hours")
+          ? "hours"
+          : missing.includes("offerings") || offerings.length === 0
+            ? "offerings"
+            : (setup?.missing[0]?.id ?? "booking")
+        : requestedStep === "live" || launchStep === "live"
+          ? "live"
+          : launchStep;
 
   return (
     <main className="auth-shell setup-wizard">
@@ -65,12 +85,22 @@ export function SetupWizard({
               ? "Add what callers can ask about"
               : step === "booking"
                 ? "Booking settings"
-                : "Setup complete"}
+                : step === "number"
+                  ? "Phone number"
+                  : step === "test"
+                    ? "Place a test call"
+                    : "Go live"}
       </h1>
       <p className="home-copy">
         {step === "business"
           ? "Start with the name, phone, and location callers will hear."
-          : "You can leave and finish later from the dashboard. The agent uses whatever is saved."}
+          : step === "number"
+            ? "A number is optional. The public web Line can go live without one."
+            : step === "test"
+              ? "Call the Line from the browser and hear the greeting callers will get."
+              : step === "live"
+                ? "Going live opens the public Line. You can take it offline later."
+                : "You can leave and finish later from the dashboard. The agent uses whatever is saved."}
       </p>
 
       {step === "business" ? (
@@ -95,7 +125,7 @@ export function SetupWizard({
                 href={
                   setup?.missing.some((item) => item.id === "booking")
                     ? "/onboarding?step=booking"
-                    : "/dashboard"
+                    : "/onboarding?step=number"
                 }
               >
                 Continue
@@ -116,10 +146,58 @@ export function SetupWizard({
             }}
           />
           <p className="setup-later">
-            <Link className="answer-link" href="/dashboard">
-              Open dashboard
+            <Link className="answer-link" href="/onboarding?step=number">
+              Continue
             </Link>
           </p>
+        </>
+      ) : null}
+
+      {step === "number" && business ? (
+        <>
+          <NumberSetup
+            disabled={!canEdit}
+            assigned={assigned}
+            shopPhone={business.phone}
+            usingFakeNumbers={usingFakeNumbers}
+          />
+          <p className="setup-later">
+            <Link className="answer-link" href="/onboarding?step=test">
+              Continue
+            </Link>
+          </p>
+        </>
+      ) : null}
+
+      {step === "test" ? (
+        <>
+          <p className="home-copy">
+            Open Line, answer the call, and hang up when you have heard the
+            greeting. You can skip this and test later.
+          </p>
+          <p className="setup-later">
+            <Link className="answer-link" href="/receptionist">
+              Open Line
+            </Link>
+          </p>
+          <p className="setup-later">
+            <Link className="ghost-link" href="/onboarding?step=live">
+              Continue
+            </Link>
+          </p>
+        </>
+      ) : null}
+
+      {step === "live" && launch ? (
+        <>
+          <GoLivePanel disabled={!canEdit} launch={launch} />
+          {launch.live ? (
+            <p className="setup-later">
+              <Link className="answer-link" href="/dashboard">
+                Open dashboard
+              </Link>
+            </p>
+          ) : null}
         </>
       ) : null}
 

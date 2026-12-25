@@ -161,6 +161,19 @@ describe("provider from env", () => {
 });
 
 describe("fake provider", () => {
+  it("returns unique fake numbers for a US area code", async () => {
+    const fake = new FakeTelephonyProvider("secret");
+    const numbers = await fake.searchNumbers("512");
+    expect(numbers).toHaveLength(8);
+    expect(new Set(numbers.map((row) => row.e164)).size).toBe(8);
+    expect(numbers[0]?.e164).toBe("+15125550200");
+    await expect(fake.buyNumber(numbers[0]!.providerNumberId)).resolves.toEqual({
+      e164: "+15125550200",
+      providerNumberId: "+15125550200",
+    });
+    await expect(fake.searchNumbers("12")).resolves.toEqual([]);
+  });
+
   it("verifies HMAC signatures used in local tests", () => {
     const fake = new FakeTelephonyProvider("secret");
     const body = '{"toE164":"+15125550142"}';

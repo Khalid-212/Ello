@@ -1,6 +1,6 @@
 # Project Status — Ello
 
-**Last updated:** 2026-12-22
+**Last updated:** 2026-12-25
 
 ## Decisions 2026-12-11
 - Scope change: outbound AI calling campaigns (Texta subscribers, offers) pulled
@@ -20,11 +20,10 @@
 - **Part C authorized (2026-12-14)** — foundations in progress; live dials gated.
 
 ## Next action *(required)*
-- Public Line sharing is built. Do not start the rest of Part 6 until that
-  part is authorized.
-- Part 6b Public Line is built. Do not start the rest of Part 6 (number
-  purchase, test call, go-live) until that part is authorized.
-- Part 6a is built.
+- Rest of Part 6 is built: number setup, test call checklist, go live, and
+  Finish setup until LIVE. Do not start Part 7 until that part is authorized.
+- Real number purchase stays off unless `NUMBER_PURCHASE_LIVE=1` is set after
+  explicit approval.
 - Part C software is in place. Live dials stay off. Enable
   `OUTBOUND_DIALS_ENABLED=1` only after a TCPA review and an explicit approval
   to place real calls.
@@ -34,8 +33,8 @@
 ## Current work *(required)*
 - Call opening `[x]`: default pickup is “Hello, you've reached {business}…” with
   no name and no AI mention. If a caller asks for a name, the agent says it is
-  not allowed to say its name. AI disclosure stays optional on
-  `AgentConfig.disclosure` and is off for new businesses.
+  not allowed to say its name. Settings → Agent can edit the greeting and
+  general guide, and turn AI disclosure on or off.
 - Signed-in entry `[x]`: a signed-in visit to `/` shows Open desk. `/sign-in`
   and `/sign-up` redirect to the desk. Spec: `.aies/features/signed-in-entry.md`.
 - AI writing help `[x]`: Draft with AI / Fix with AI on offering description,
@@ -46,6 +45,11 @@
 - Share public Line `[x]`: Line page Copy link for LIVE businesses. DRAFT and
   SUSPENDED show that the public link is not ready. Spec:
   `.aies/features/share-public-line.md`.
+- Go live `[x]`: Numbers page can search and assign a fake local number, save
+  forwarding, release with confirmation, go live, and take offline. LIVE does
+  not require a phone number. Finish setup stays until LIVE. Spec:
+  `.aies/features/go-live.md`. Live Retell audio and a real carrier purchase
+  were not run.
 - Part 6b `[x]`: LIVE businesses have a signed-out `/call/[slug]` Line. Public
   starts are rate-limited. `/receptionist` stays signed-in for DRAFT tests.
   Live Retell audio on the public page was not placed.
@@ -99,6 +103,9 @@
   `20261222100000_business_menu_enabled` is on Docker 5439.
 - Share public Line (2026-12-22). Signed-in Line can copy `/call/[slug]` when
   the business is LIVE. DRAFT businesses see that the public link is not ready.
+- Go live (2026-12-25). Owners can assign a fake local number, place a browser
+  test call, and set the business LIVE. The public web Line can open without a
+  number. Settings → Agent edits the greeting and guide.
 
 ## Remaining *(required)*
 | Part | Status | Notes |
@@ -110,7 +117,7 @@
 | 5 — Telephony: real US numbers (M1) | `[x]` | Software path done; live PSTN / Telnyx account / staging `[!]` |
 | 6a — Catalog, wizard & settings | `[x]` | Wizard, reminder, Settings, catalog tools; S13 live Retell call not run |
 | 6b — Public Line | `[x]` | LIVE `/call/[slug]` without login; signed-in Line stays |
-| 6 — Self-serve onboarding & settings | `[ ]` | Number UI, test call, go live; still unauthorized |
+| 6 — Self-serve onboarding & settings | `[~]` | Number UI, test call, go live built with fake numbers; B9, presets, O9, real purchase remain |
 | 7 — Dashboard ops & notifications (M2) | `[ ]` | D2–D8 |
 | 8 — Integrations framework | `[ ]` | Pilot systems unknown |
 | 9 — Second AI provider & evaluation | `[ ]` | Can run parallel after Part 5 |
@@ -141,9 +148,10 @@
   forward.
 
 ## Blocked / awaiting approval *(if applicable)*
-- Part 6 — needs: owner authorization.
+- Part 7 — needs: owner authorization.
 - Telnyx account, buying a real US number, and staging deploy of web + voice —
-  needs: explicit approval (cost + production-adjacent).
+  needs: explicit approval (cost + production-adjacent). Do not set
+  `NUMBER_PURCHASE_LIVE=1` without that approval.
 - Migrating or resetting `localhost:5432/ello` — needs: explicit approval.
 
 ## Related documents

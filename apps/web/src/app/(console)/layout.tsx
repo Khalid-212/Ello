@@ -1,5 +1,5 @@
 import { headers } from "next/headers";
-import { getOpenFollowUpNotices, getSetupStatus, orgApi } from "@ello/core";
+import { getLaunchStatus, getOpenFollowUpNotices, orgApi } from "@ello/core";
 import { AppShell } from "@/components/app-shell";
 import { auth } from "@/lib/auth";
 import { requirePageMember } from "@/lib/session";
@@ -17,7 +17,7 @@ export default async function ConsoleLayout({
       headers: await headers(),
     }),
     getOpenFollowUpNotices(member.ctx),
-    getSetupStatus(member.ctx),
+    getLaunchStatus(member.ctx),
   ]);
   const businesses = (organizations ?? []).map((org) => ({
     id: org.id,

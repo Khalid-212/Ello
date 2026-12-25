@@ -34,11 +34,13 @@ the Ello team.
   requests and enforces role per the permissions table.
 - [x] **O5** A member of business A cannot read or modify any record of business B
   by any route, action or ID (automated cross-tenant tests).
-- [ ] **O6** The wizard saves progress per step and resumes where the user left off.
-- [ ] **O7** A business can't go live until it has: hours, ≥ 1 active service, an agent
-  greeting, and a number (owned or forwarding-verified).
-- [ ] **O8** The browser test call uses the latest saved config, and the agent answers
-  as the business (name, greeting, services).
+- [x] **O6** The wizard saves progress per step and resumes where the user left off.
+- [x] **O7** A business can't go live until it has: hours, ≥ 1 active service, and an
+  agent greeting. *(2026-12-25 owner decision: a phone number is not required.
+  Phone routing still answers only a LIVE business with an assigned number.)*
+- [x] **O8** The browser test call uses the latest saved config, and the agent answers
+  as the business (name, greeting, services). *(Line uses the saved greeting;
+  live Retell audio was not placed in this pass.)*
 - [ ] **O9** Median time from sign-up to a successful test call is under 15 minutes
   in usability tests with 3 non-technical users.
 

@@ -7,14 +7,20 @@ export {
   rescheduleBooking,
 } from "./booking";
 export {
+  activeDisclosure,
   currentAgentConfig,
   createBusinessWithDefaults,
   DEFAULT_BUSINESS_SLUG,
+  DEFAULT_DISCLOSURE,
   DEFAULT_ENABLED_TOOLS,
+  DEFAULT_GREETING,
   demoCallContext,
   demoTenantContext,
   formatOpeningHours,
   formatPriceFromCents,
+  greetingFor,
+  openingLine,
+  spokenGreeting,
   getBusinessBySlug,
   setBusinessStatusBySlug,
   getBusinessForTenant,
@@ -31,6 +37,7 @@ export {
   listOfferingsForTenant,
   offeringPriceLabel,
   parsePriceDollars,
+  saveAgentGuide,
   saveBookingSettings,
   saveOffering,
   saveOpeningHours,
@@ -39,6 +46,7 @@ export {
   setupStatusFor,
   splitOfferingsForMenu,
   updateBusinessProfile,
+  type AgentGuideInput,
   type BookingSettingsInput,
   type BusinessProfileInput,
   type HoursDayInput,
@@ -46,6 +54,24 @@ export {
   type SetupStatus,
   type SetupStep,
 } from "./catalog";
+export {
+  getLaunchStatus,
+  goLive,
+  launchStatusFor,
+  takeOffline,
+  type LaunchStatus,
+  type LaunchStep,
+} from "./launch";
+export {
+  assignAvailableNumber,
+  getAssignedNumber,
+  numberPurchaseProvider,
+  parseAreaCode,
+  releaseAssignedNumber,
+  saveNumberForwarding,
+  searchAvailableNumbers,
+  type AssignedNumber,
+} from "./numbers";
 export {
   appendCallEvent,
   applyCallOutcome,

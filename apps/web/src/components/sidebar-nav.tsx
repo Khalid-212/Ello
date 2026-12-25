@@ -70,6 +70,15 @@ function ContactsIcon() {
   );
 }
 
+function NumbersIcon() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <rect x="3" y="1.8" width="10" height="12.4" rx="1.6" stroke="currentColor" />
+      <path d="M6 12.4h4" stroke="currentColor" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 function SettingsIcon() {
   return (
     <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -138,6 +147,12 @@ const ITEMS = [
     label: "Line",
     icon: LineIcon,
     active: (path: string) => path.startsWith("/receptionist"),
+  },
+  {
+    href: "/dashboard/numbers",
+    label: "Numbers",
+    icon: NumbersIcon,
+    active: (path: string) => path.startsWith("/dashboard/numbers"),
   },
   {
     href: "/dashboard/settings",

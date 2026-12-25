@@ -40,8 +40,9 @@ forwarding.
   browser V5; not verified on a phone call)*
 - [x] **P8** Gateway deploys drain: no new calls on a shutting-down instance; active
   calls continue until they end or a 15-minute cap. *(implemented; not process-tested)*
-- [ ] **P9** Admins can search, buy and release numbers in the UI; release requires
-  confirmation and is audit-logged. *(Part 6)*
+- [x] **P9** Admins can search, buy and release numbers in the UI; release requires
+  confirmation and is audit-logged. *(Part 6. This pass uses the fake adapter
+  unless `NUMBER_PURCHASE_LIVE=1`. Real Telnyx purchase stays off.)*
 
 ## Error states *(if applicable)*
 - Number purchase failure → shown with retry; nothing assigned.
